@@ -3,6 +3,7 @@
 import sqlite3
 
 from .. import protect, reveal, utc_now
+from ..database import DatabaseConnection
 
 MAX_MESSAGE_LENGTH = 2000
 DEFAULT_PAGE_SIZE = 50
@@ -22,7 +23,7 @@ def validate_role(role: str) -> None:
 
 
 def client_exists(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
     user_id: int,
 ) -> bool:
     return (
@@ -54,7 +55,7 @@ def validate_message(body: str) -> str:
 # =====================================================
 
 
-def serialize_message(row: sqlite3.Row) -> dict:
+def serialize_message(row: sqlite3.Row | dict) -> dict:
     return {
         "id": row["id"],
         "user_id": row["user_id"],
@@ -73,7 +74,7 @@ def serialize_message(row: sqlite3.Row) -> dict:
 
 
 def get_messages(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
     user_id: int,
     *,
     limit: int = DEFAULT_PAGE_SIZE,
@@ -143,7 +144,7 @@ def get_messages(
 
 
 def send_message(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
     user_id: int,
     author_role: str,
     body: str,
@@ -179,6 +180,7 @@ def send_message(
                 created_at
             )
             VALUES (?, ?, ?, ?, ?)
+            RETURNING id
             """,
             (
                 user_id,
@@ -189,13 +191,16 @@ def send_message(
             ),
         )
 
+        # RETURNING fonctionne avec PostgreSQL et SQLite >= 3.35.
+        message_id = cursor.fetchone()["id"]
+
         row = db.execute(
             """
             SELECT *
             FROM messages
             WHERE id = ? AND user_id = ?
             """,
-            (cursor.lastrowid, user_id),
+            (message_id, user_id),
         ).fetchone()
 
         message = serialize_message(row)
@@ -215,7 +220,7 @@ def send_message(
 
 
 def mark_messages_as_read(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
     user_id: int,
     reader_role: str,
     up_to_id: int,
@@ -260,7 +265,7 @@ def mark_messages_as_read(
 
 
 def count_unread_messages(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
     reader_role: str,
     user_id: int | None = None,
 ) -> int:
@@ -303,7 +308,7 @@ def count_unread_messages(
 
 
 def get_conversations(
-    db: sqlite3.Connection,
+    db: DatabaseConnection,
 ) -> list[dict]:
     rows = db.execute(
         """

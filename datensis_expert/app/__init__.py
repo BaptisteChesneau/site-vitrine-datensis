@@ -7,8 +7,8 @@ import os
 import re
 import secrets
 import smtplib
-import sqlite3
 import time
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from functools import wraps
@@ -33,6 +33,16 @@ from flask import (
 )
 from werkzeug.security import (
     check_password_hash,
+)
+
+from .database import (
+    DATABASE_ERRORS,
+    INTEGRITY_ERRORS,
+    begin_write,
+    connect_database,
+    get_environment,
+    initialize_schema,
+    table_columns,
 )
 
 BASE = Path(__file__).resolve().parent.parent
@@ -337,14 +347,7 @@ LEGAL_FORMS = {
 
 def database():
     if "db" not in g:
-        g.db = sqlite3.connect(DB)
-
-        g.db.row_factory = sqlite3.Row
-
-        g.db.execute("PRAGMA foreign_keys = ON")
-
-        g.db.execute("PRAGMA busy_timeout = 5000")
-
+        g.db = connect_database()
     return g.db
 
 
@@ -378,7 +381,7 @@ def login_is_locked(db, role, email):
 def login_record_failure(db, role, email):
     key = login_attempt_key(role, email)
     now = int(time.time())
-    db.execute("BEGIN IMMEDIATE")
+    begin_write(db, "login_attempts")
     try:
         row = db.execute(
             "SELECT failures, first_failure, locked_until "
@@ -448,7 +451,7 @@ def otp_is_locked(db, role, account_id, phase):
 def otp_record_failure(db, role, account_id, phase):
     key = otp_attempt_key(role, account_id, phase)
     now = int(time.time())
-    db.execute("BEGIN IMMEDIATE")
+    begin_write(db, "otp_attempt_limits")
     try:
         row = db.execute(
             "SELECT failures, first_failure, locked_until "
@@ -587,9 +590,9 @@ def ensure_notification_prefs(db, uid):
     db.execute(
         """
 
-        INSERT OR IGNORE INTO notification_preferences (user_id)
+        INSERT INTO notification_preferences (user_id)
 
-        VALUES (?)
+        VALUES (?) ON CONFLICT(user_id) DO NOTHING
 
         """,
         (uid,),
@@ -614,10 +617,11 @@ def ensure_notification_prefs(db, uid):
 def init_database():
     DB.parent.mkdir(parents=True, exist_ok=True)
 
-    with sqlite3.connect(DB) as db:
-        db.execute("PRAGMA foreign_keys = ON")
+    with closing(connect_database()) as db:
+        begin_write(db, "schema")
 
-        db.executescript(
+        initialize_schema(
+            db,
             """
 
             CREATE TABLE IF NOT EXISTS cabinet_admins (
@@ -736,10 +740,12 @@ def init_database():
 
             ON password_reset_tokens(user_id);
 
-            """
+            """,
         )
 
-        db.executescript("""
+        initialize_schema(
+            db,
+            """
             CREATE TABLE IF NOT EXISTS otp_attempt_limits (
                 attempt_key TEXT PRIMARY KEY,
                 failures INTEGER NOT NULL DEFAULT 0,
@@ -774,16 +780,17 @@ def init_database():
                 code_hash TEXT NOT NULL,
                 PRIMARY KEY (account_role, account_id, code_hash)
             );
-        """)
+        """,
+        )
 
-        columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+        columns = table_columns(db, "users")
 
         for column, definition in USER_COLUMNS:
             if column not in columns:
                 db.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
 
         for table in ("users", "cabinet_admins"):
-            existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+            existing = table_columns(db, table)
 
             if "email_index" not in existing:
                 db.execute(f"ALTER TABLE {table} ADD COLUMN email_index TEXT")
@@ -887,7 +894,7 @@ def create_app():
 
     app.secret_key = secret
 
-    production = os.getenv("DATENSIS_ENV", "development") == "production"
+    production = get_environment() == "production"
 
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
@@ -900,16 +907,16 @@ def create_app():
 
     init_database()
 
-    with sqlite3.connect(DB) as security_db:
+    with closing(connect_database()) as security_db:
         checks = (
-            ("users", "SELECT COUNT(*) FROM users WHERE email_index IS NULL"),
+            ("users", "SELECT COUNT(*) AS total FROM users WHERE email_index IS NULL"),
             (
                 "cabinet_admins",
-                "SELECT COUNT(*) FROM cabinet_admins WHERE email_index IS NULL",
+                "SELECT COUNT(*) AS total FROM cabinet_admins WHERE email_index IS NULL",
             ),
         )
         for table, query in checks:
-            unmigrated = security_db.execute(query).fetchone()[0]
+            unmigrated = security_db.execute(query).fetchone()["total"]
             if unmigrated:
                 raise RuntimeError(
                     f"{unmigrated} compte(s) {table} à migrer : "
@@ -1154,7 +1161,7 @@ def create_app():
 
                     )
 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
 
                     """,
                     (
@@ -1176,14 +1183,14 @@ def create_app():
                     ),
                 )
 
-                user_id = cursor.lastrowid
+                user_id = cursor.fetchone()["id"]
 
                 db.execute(
                     """
 
-                    INSERT OR IGNORE INTO notification_preferences (user_id)
+                    INSERT INTO notification_preferences (user_id)
 
-                    VALUES (?)
+                    VALUES (?) ON CONFLICT(user_id) DO NOTHING
 
                     """,
                     (user_id,),
@@ -1191,7 +1198,7 @@ def create_app():
 
                 db.commit()
 
-            except sqlite3.IntegrityError:
+            except INTEGRITY_ERRORS:
                 db.rollback()
 
                 flash("Cette adresse e-mail existe déjà.", "error")
@@ -1374,7 +1381,7 @@ def create_app():
             now = utc_now().isoformat()
 
             try:
-                db.execute("BEGIN IMMEDIATE")
+                begin_write(db, "password_reset_tokens")
 
                 claimed = db.execute(
                     """
@@ -1434,7 +1441,7 @@ def create_app():
 
                 db.commit()
 
-            except sqlite3.Error:
+            except DATABASE_ERRORS:
                 db.rollback()
 
                 LOGGER.exception("Erreur de réinitialisation du mot de passe")

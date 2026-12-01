@@ -1,15 +1,20 @@
 """Migration non destructive de la messagerie DATENSIS Expert."""
 
-import sqlite3
+from ..database import (
+    DatabaseConnection,
+    PostgreSQLConnection,
+    begin_write,
+    table_columns,
+)
 
 
-def migrate_messages(db: sqlite3.Connection) -> None:
+def migrate_messages(db: DatabaseConnection) -> None:
     """Ajoute les fonctionnalités de messagerie à la base existante."""
 
-    db.execute("BEGIN IMMEDIATE")
+    begin_write(db, "schema")
 
     try:
-        columns = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
+        columns = table_columns(db, "messages")
 
         if not columns:
             raise RuntimeError(
@@ -22,11 +27,18 @@ def migrate_messages(db: sqlite3.Connection) -> None:
 
         # Identification du collaborateur expéditeur.
         if "author_admin_id" not in columns:
-            db.execute(
-                "ALTER TABLE messages "
-                "ADD COLUMN author_admin_id INTEGER "
-                "REFERENCES cabinet_admins(id)"
-            )
+            if isinstance(db, PostgreSQLConnection):
+                db.execute(
+                    "ALTER TABLE messages "
+                    "ADD COLUMN author_admin_id BIGINT "
+                    "REFERENCES cabinet_admins(id)"
+                )
+            else:
+                db.execute(
+                    "ALTER TABLE messages "
+                    "ADD COLUMN author_admin_id INTEGER "
+                    "REFERENCES cabinet_admins(id)"
+                )
 
         # Optimisation de la récupération des conversations.
         db.execute("""
