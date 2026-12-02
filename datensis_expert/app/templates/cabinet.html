@@ -1,868 +1,1230 @@
-
 {% extends "base.html" %}
-
 {% block title %}Espace cabinet | DATENSIS Expert{% endblock %}
-
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='cabinet-20261109-final3') }}">
-{% set active_tasks = tasks|rejectattr('status', 'equalto', 'Terminée')|list %}
-{% set done_tasks = tasks|selectattr('status', 'equalto', 'Terminée')|list %}
-{% set urgent_tasks = tasks|selectattr('priority', 'equalto', 'Urgente')|list %}
-{% set open_tasks = active_tasks %}
-{% set high_tasks = active_tasks|selectattr('priority', 'equalto', 'Urgente')|list %}
-{% set completion = (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 %}
-
-
-<div class="workspace cabinet-workspace" data-cabinet-app>
-<aside class="sidebar cabinet-sidebar" aria-label="Navigation du cabinet">
-  <div class="workspace-tag cabinet-tag">ESPACE CABINET</div>
-  <nav class="side-nav cabinet-nav" aria-label="Menu principal">
-    <a href="#taches" data-tab="taches" class="active" aria-current="page">Mes tâches</a>
-    <a href="#parcours" data-tab="parcours">Mes parcours</a>
-    <a href="#dossiers" data-tab="dossiers">Mes dossiers</a>
-    <a href="#mon-cabinet" data-tab="mon-cabinet">Mon cabinet</a>
-    <a href="#pilotage" data-tab="pilotage">Pilotage</a>
-    <a href="#theme" data-tab="theme">Thème</a>
-    <a href="#aide" data-tab="aide">Aide</a>
-  </nav>
-  <div class="sidebar-footer"><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="logout">Déconnexion</button></form></div>
-</aside>
-<main class="content cabinet-main" id="cabinet-main">
-<header class="page-header cabinet-topbar"><a class="dash-brand" href="#taches" data-tab="taches">Datensis <span>Expert</span></a><div class="dash-top-actions"><input type="search" id="cabinet-global-search" aria-label="Rechercher une tâche" placeholder="Rechercher"><a href="{{ url_for('cabinet') }}" class="dash-visit">Voir Datensis</a></div><h2 class="sr-only" id="cabinet-page-title">Mes tâches</h2></header>
-{% with flash_messages = get_flashed_messages(with_categories=true) %}{% if flash_messages %}<div class="flash-container" role="status">{% for category, message in flash_messages %}<div class="flash-message {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
-<section class="tab-panel active cabinet-dashboard" id="taches" data-panel="taches" aria-labelledby="titre-accueil">
-
-          <div class="dash-welcome"><h1 id="titre-accueil">Bonjour {{ session.get('name', 'Cabinet DATENSIS')|e }}</h1><p><span data-live-date></span> · Datensis Expert</p><p>{{ users|length }} dossier{{ 's' if users|length != 1 else '' }} client{{ 's' if users|length != 1 else '' }} · <span class="dash-danger">{{ high_tasks|length }} tâche{{ 's' if high_tasks|length != 1 else '' }} urgente{{ 's' if high_tasks|length != 1 else '' }}</span></p></div>
-          <div class="dash-chips"><span>{{ users|length }} dossier{{ 's' if users|length != 1 else '' }}</span><span>{{ open_tasks|length }} mission{{ 's' if open_tasks|length != 1 else '' }} en cours</span><span>{{ done_tasks|length }} terminée{{ 's' if done_tasks|length != 1 else '' }}</span></div>
-          <div class="dash-kpis">
-            <article class="dash-card dash-kpi"><span>À faire</span><strong>{{ open_tasks|length }}</strong><small>Tâches non terminées</small></article>
-            <article class="dash-card dash-kpi"><span>Urgentes</span><strong class="dash-danger">{{ high_tasks|length }}</strong><small>À traiter en priorité</small></article>
-            <article class="dash-card dash-kpi"><span>Terminées</span><strong>{{ done_tasks|length }}</strong><small>Depuis la création</small></article>
-            <article class="dash-card dash-kpi"><span>Progression</span><strong>{{ completion }} %</strong><small>Sur {{ tasks|length }} tâches</small></article>
-            <article class="dash-card dash-kpi"><span>Temps de mission</span><strong>—</strong><small>Pointage non connecté</small></article>
-          </div>
-          <div class="dash-triple">
-            <article class="dash-card dash-graph"><h2>Répartition des tâches</h2><div class="dash-donut-wrap"><div class="dash-donut" data-completion="{{ completion }}" role="img" aria-label="{{ completion }} pour cent des tâches terminées"><div><strong>{{ tasks|length }}</strong><small>tâche{{ 's' if tasks|length != 1 else '' }}</small></div></div><div class="dash-legend"><div><i class="dash-dot dash-red"></i> En cours <b>{{ open_tasks|length }}</b></div><div><i class="dash-dot dash-green"></i> Terminées <b>{{ done_tasks|length }}</b></div></div></div></article>
-            <article class="dash-card dash-graph"><h2>Activité de la semaine</h2><div class="dash-week-chart" aria-label="Activité hebdomadaire : suivi du temps non connecté"><div class="dash-week-empty">Le pointage des heures sera affiché ici.</div><div class="dash-week-axis"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div></div></article>
-            <article class="dash-card dash-graph"><h2>Missions ouvertes</h2><div class="dash-missions">{% for task in open_tasks[:4] %}<div class="dash-mission"><div><span>{{ task.title }}</span><b>{{ task.priority }}</b></div><div class="dash-mission-track"><div class="dash-mission-fill"></div></div></div>{% else %}<p class="dash-muted">Aucune tâche ouverte.</p>{% endfor %}</div><button type="button" class="dash-link" data-go-tab="taches">Voir toutes les tâches</button></article>
-          </div>
-          <article class="dash-card dash-wide"><div class="dash-wide-heading"><h2>Temps de missions sur 6 semaines</h2><span>En attente de données de pointage</span></div><div class="dash-line-chart"><div class="dash-chart-placeholder">Le suivi du temps par mission nécessite un module de pointage.</div><div class="dash-line-axis"><span>S-5</span><span>S-4</span><span>S-3</span><span>S-2</span><span>S-1</span><span>Cette semaine</span></div></div></article>
-        <div class="cabinet-subsection"><div class="cabinet-section-divider"><h2>Gestion de mes tâches</h2><p>Créer, rechercher, filtrer et terminer les tâches du cabinet.</p></div>
-
-            <div class="section-title">
-                <h2 id="titre-taches">Mes tâches</h2>
-                <span class="pill">Organisation</span>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css', v='cabinet-20261202-enterprise') }}">
+    {% set active_tasks = tasks|rejectattr('status', 'equalto', 'Terminée')|list %}
+    {% set done_tasks = tasks|selectattr('status', 'equalto', 'Terminée')|list %}
+    {% set urgent_tasks = tasks|selectattr('priority', 'equalto', 'Urgente')|list %}
+    {% set open_tasks = active_tasks %}
+    {% set high_tasks = active_tasks|selectattr('priority', 'equalto', 'Urgente')|list %}
+    {% set completion = (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 %}
+    <div class="workspace cabinet-workspace" data-cabinet-app>
+        <aside class="sidebar cabinet-sidebar" aria-label="Navigation du cabinet">
+            <div class="workspace-tag cabinet-tag">ESPACE CABINET</div>
+            <nav class="side-nav cabinet-nav" aria-label="Menu principal">
+                <a href="#taches" data-tab="taches" class="active" aria-current="page">Mes tâches</a>
+                <a href="#parcours" data-tab="parcours">Mes parcours</a>
+                <a href="#dossiers" data-tab="dossiers">Mes dossiers</a>
+                <a href="#mon-cabinet" data-tab="mon-cabinet">Mon cabinet</a>
+                <a href="#pilotage" data-tab="pilotage">Pilotage</a>
+                <a href="#theme" data-tab="theme">Thème</a>
+                <a href="#aide" data-tab="aide">Aide</a>
+            </nav>
+            <div class="sidebar-footer">
+                <form method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}"><button type="submit"
+                                                              class="logout">Déconnexion</button>
+                </form>
             </div>
-
-            <div class="two-col cabinet-grid two">
-
-                <!-- CRÉATION D'UNE TÂCHE -->
-                <article class="panel cabinet-panel">
-
-                    <h3>Créer une tâche</h3>
-
-                    <form
-                        class="stack-form cabinet-form"
-                        method="post"
-                        action="{{ url_for('cabinet_task') }}"
-                    >
-
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
-
-                        <label for="task-title">
-                            Intitulé
-
-                            <input
-                                id="task-title"
-                                type="text"
-                                name="title"
-                                maxlength="150"
-                                required
-                                placeholder="Ex. Préparer la TVA"
-                            >
-                        </label>
-
-                        <label for="task-priority">
-                            Priorité
-
-                            <select
-                                id="task-priority"
-                                name="priority"
-                            >
-                                <option value="Normale">
-                                    Normale
-                                </option>
-
-                                <option value="Haute">
-                                    Haute
-                                </option>
-
-                                <option value="Urgente">
-                                    Urgente
-                                </option>
-                            </select>
-                        </label>
-
-                        <button class="primary" type="submit">
-                            Ajouter la tâche →
-                        </button>
-
-                    </form>
-
-                </article>
-
-                <!-- LISTE DES TÂCHES -->
-                <article class="panel cabinet-panel">
-
-                    <h3>Liste des tâches</h3>
-
-                    {% for task in tasks %}
-
-                        <div class="record cabinet-record">
-
-                            <div>
-                                <strong>{{ task.title }}</strong>
-
-                                <small>
-                                    {{ task.priority }}
-                                    · {{ task.status }}
-                                </small>
+        </aside>
+        <main class="content cabinet-main" id="cabinet-main">
+            <header class="page-header cabinet-topbar">
+                <a class="dash-brand" href="#taches" data-tab="taches">Datensis <span>Expert</span></a>
+                <div class="dash-top-actions">
+                    <input type="search"
+                           id="cabinet-global-search"
+                           aria-label="Rechercher une tâche"
+                           placeholder="Rechercher"><a href="{{ url_for('cabinet') }}" class="dash-visit">Voir Datensis</a>
+                </div>
+                <h2 class="sr-only" id="cabinet-page-title">Mes tâches</h2>
+            </header>
+            {% with flash_messages = get_flashed_messages(with_categories=true) %}{% if flash_messages %}<div class="flash-container" role="status">{% for category, message in flash_messages %}<div class="flash-message {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+            <section class="tab-panel active cabinet-dashboard"
+                     id="taches"
+                     data-panel="taches"
+                     aria-labelledby="titre-accueil">
+                <div class="dash-welcome">
+                    <h1 id="titre-accueil">Bonjour {{ session.get('name', 'Cabinet DATENSIS')|e }}</h1>
+                    <p><span data-live-date></span> · Datensis Expert</p>
+                    <p>{{ users|length }} dossier{{ 's' if users|length != 1 else '' }} client{{ 's' if users|length != 1 else '' }} · <span class="dash-danger">{{ high_tasks|length }} tâche{{ 's' if high_tasks|length != 1 else '' }} urgente{{ 's' if high_tasks|length != 1 else '' }}</span></p>
+                </div>
+                <div class="dash-chips"><span>{{ users|length }} dossier{{ 's' if users|length != 1 else '' }}</span><span>{{ open_tasks|length }} mission{{ 's' if open_tasks|length != 1 else '' }} en cours</span><span>{{ done_tasks|length }} terminée{{ 's' if done_tasks|length != 1 else '' }}</span></div>
+                <div class="dash-kpis">
+                    <article class="dash-card dash-kpi"><span>À faire</span><strong>{{ open_tasks|length }}</strong><small>Tâches non terminées</small></article>
+                    <article class="dash-card dash-kpi"><span>Urgentes</span><strong class="dash-danger">{{ high_tasks|length }}</strong><small>À traiter en priorité</small></article>
+                    <article class="dash-card dash-kpi"><span>Terminées</span><strong>{{ done_tasks|length }}</strong><small>Depuis la création</small></article>
+                    <article class="dash-card dash-kpi"><span>Progression</span><strong>{{ completion }} %</strong><small>Sur {{ tasks|length }} tâches</small></article>
+                    <article class="dash-card dash-kpi"><span>Temps de mission</span><strong>—</strong><small>Pointage non connecté</small></article>
+                </div>
+                <div class="dash-triple">
+                    <article class="dash-card dash-graph">
+                        <h2>Répartition des tâches</h2>
+                        <div class="dash-donut-wrap">
+                            <div class="dash-donut"
+                                 data-completion="{{ completion }}"
+                                 role="img"
+                                 aria-label="{{ completion }} pour cent des tâches terminées">
+                                <div><strong>{{ tasks|length }}</strong><small>tâche{{ 's' if tasks|length != 1 else '' }}</small></div>
                             </div>
-
-                            {% if task.status != 'Terminée' %}
-
-                                <form
-                                    method="post"
-                                    action="{{ url_for(
+                            <div class="dash-legend">
+                                <div><i class="dash-dot dash-red"></i> En cours <b>{{ open_tasks|length }}</b></div>
+                                <div><i class="dash-dot dash-green"></i> Terminées <b>{{ done_tasks|length }}</b></div>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="dash-card dash-graph">
+                        <h2>Activité de la semaine</h2>
+                        <div class="dash-week-chart"
+                             aria-label="Activité hebdomadaire : suivi du temps non connecté">
+                            <div class="dash-week-empty">Le pointage des heures sera affiché ici.</div>
+                            <div class="dash-week-axis"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+                        </div>
+                    </article>
+                    <article class="dash-card dash-graph"><h2>Missions ouvertes</h2><div class="dash-missions">{% for task in open_tasks[:4] %}<div class="dash-mission"><div><span>{{ task.title }}</span><b>{{ task.priority }}</b></div><div class="dash-mission-track"><div class="dash-mission-fill"></div></div></div>{% else %}<p class="dash-muted">Aucune tâche ouverte.</p>{% endfor %}</div><button type="button" class="dash-link" data-go-tab="taches">Voir toutes les tâches</button></article>
+                </div>
+                <article class="dash-card dash-wide">
+                    <div class="dash-wide-heading">
+                        <h2>Temps de missions sur 6 semaines</h2>
+                        <span>En attente de données de pointage</span>
+                    </div>
+                    <div class="dash-line-chart">
+                        <div class="dash-chart-placeholder">Le suivi du temps par mission nécessite un module de pointage.</div>
+                        <div class="dash-line-axis"><span>S-5</span><span>S-4</span><span>S-3</span><span>S-2</span><span>S-1</span><span>Cette semaine</span></div>
+                    </div>
+                </article>
+                <div class="cabinet-subsection">
+                    <div class="cabinet-section-divider">
+                        <h2>Gestion de mes tâches</h2>
+                        <p>Créer, rechercher, filtrer et terminer les tâches du cabinet.</p>
+                    </div>
+                    <div class="section-title">
+                        <h2 id="titre-taches">Mes tâches</h2>
+                        <span class="pill">Organisation</span>
+                    </div>
+                    <div class="two-col cabinet-grid two">
+                        <!-- CRÉATION D'UNE TÂCHE -->
+                        <article class="panel cabinet-panel">
+                            <h3>Créer une tâche</h3>
+                            <form class="stack-form cabinet-form"
+                                  method="post"
+                                  action="{{ url_for('cabinet_task') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <label for="task-title">
+                                    Intitulé
+                                    <input id="task-title"
+                                           type="text"
+                                           name="title"
+                                           maxlength="150"
+                                           required
+                                           placeholder="Ex. Préparer la TVA">
+                                </label>
+                                <label for="task-priority">
+                                    Priorité
+                                    <select id="task-priority" name="priority">
+                                        <option value="Normale">Normale</option>
+                                        <option value="Haute">Haute</option>
+                                        <option value="Urgente">Urgente</option>
+                                    </select>
+                                </label>
+                                <button class="primary" type="submit">Ajouter la tâche →</button>
+                            </form>
+                        </article>
+                        <!-- LISTE DES TÂCHES -->
+                        <article class="panel cabinet-panel">
+                            <h3>Liste des tâches</h3>
+                            {% for task in tasks %}
+                                <div class="record cabinet-record">
+                                    <div>
+                                        <strong>{{ task.title }}</strong>
+                                        <small>
+                                            {{ task.priority }}
+                                            · {{ task.status }}
+                                        </small>
+                                    </div>
+                                    {% if task.status != "Terminée" %}
+                                        <form method="post"
+                                              action="{{ url_for(
                                         'complete_task',
                                         task_id=task.id
-                                    ) }}"
-                                >
-
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="{{ csrf_token() }}"
-                                    >
-
-                                    <button
-                                        class="small-btn"
-                                        type="submit"
-                                    >
-                                        Terminer
-                                    </button>
-
-                                </form>
-
-                            {% endif %}
-
-                        </div>
-
-                    {% else %}
-
-                        <p>Aucune tâche enregistrée.</p>
-
-                    {% endfor %}
-
-                </article>
-
-            </div>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <h3>Suivi de l'avancement</h3>
-                    <div class="metric-row"><span>En attente</span><strong>{{ active_tasks|length }}</strong></div>
-                    <div class="metric-row"><span>Terminées</span><strong>{{ done_tasks|length }}</strong></div>
-                    <div class="metric-row"><span>Urgentes (tous statuts)</span><strong>{{ urgent_tasks|length }}</strong></div>
-                    <div class="progress-line"><div data-progress="{{ (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 }}"></div></div>
-                    <p class="section-help">{{ (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 }} % de tâches terminées.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Filtrer les tâches</h3>
-                    <p class="section-help">Filtre local sur les tâches affichées, sans modification de la base.</p>
-                    <div class="filter-row" role="group" aria-label="Filtre des tâches">
-                        <button type="button" class="filter-chip active" data-task-filter="all">Toutes</button>
-                        <button type="button" class="filter-chip" data-task-filter="open">En cours</button>
-                        <button type="button" class="filter-chip" data-task-filter="done">Terminées</button>
-                    </div>
-                    <label for="task-search">Recherche par intitulé ou priorité</label>
-                    <input id="task-search" class="filter cabinet-search" type="search" data-filter-target="task-detail-list" placeholder="Ex. TVA, urgente…">
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <div class="panel-head"><h3>Registre détaillé des tâches</h3><span class="pill">{{ tasks|length }} tâches</span></div>
-                <div id="task-detail-list" class="cabinet-list">
-                    {% for task in tasks %}
-                    <article class="cabinet-record searchable task-row" data-task-status="{{ 'done' if task.status == 'Terminée' else 'open' }}">
-                        <div>
-                            <strong>{{ task.title }}</strong>
-                            <small>Créée le {{ task.created_at }}</small>
-                            <small>Statut : {{ task.status }}</small>
-                        </div>
-                        <div class="record-actions">
-                            <span class="priority priority-{{ task.priority|lower }}">{{ task.priority }}</span>
-                            {% if task.status != 'Terminée' %}
-                            <form method="post" action="{{ url_for('complete_task', task_id=task.id) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="small-btn">Terminer</button>
-                            </form>
+) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="small-btn" type="submit">Terminer</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
                             {% else %}
-                            <span class="completed-label">Terminée</span>
-                            {% endif %}
-                        </div>
-                    </article>
-                    {% else %}
-                    <p class="empty-state">Aucune tâche enregistrée.</p>
-                    {% endfor %}
-                </div>
-                <p class="filter-empty" data-empty-for="task-detail-list" hidden>Aucune tâche ne correspond aux filtres.</p>
-            </article>
-
-        </div><div class="cabinet-detail-section"><h2>Plan de travail et priorités</h2><p>Retrouvez les actions à traiter, les urgences et les tâches terminées. Les échéances et affectations ne sont pas encore enregistrées dans cette version.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Priorités urgentes</h3>{% for task in high_tasks[:8] %}<div class="expert-metric"><span>{{ task.title }}</span><strong>{{ task.priority }}</strong></div>{% else %}<p>Aucune tâche urgente en cours.</p>{% endfor %}</article><article class="expert-card"><h3>Règles de priorisation</h3><ol class="cabinet-steps"><li>Traiter les urgences en premier.</li><li>Vérifier les pièces et les demandes clients.</li><li>Préparer les contrôles avant validation.</li><li>Clôturer la tâche après vérification.</li></ol></article><article class="expert-card"><h3>Accès métier</h3><p>Reliez votre activité aux procédures et aux dossiers.</p><div class="expert-action-row"><button type="button" class="outline-btn" data-go-tab="parcours">Ouvrir les parcours</button><button type="button" class="outline-btn" data-go-tab="dossiers">Voir les dossiers</button></div></article></div></div></section>
-<section class="tab-panel" id="parcours" data-panel="parcours" aria-labelledby="titre-parcours" hidden>
-<div class="section-title"><h2 id="titre-parcours">Mes parcours</h2><span class="pill">Processus métier</span></div>
-
-<div class="expert-section-hero"><div><span class="expert-eyebrow">ORGANISATION DES MISSIONS</span><h3>Vos parcours de travail</h3><p>Consultez les procédures métier, préparez vos interventions et suivez votre progression personnelle sur chaque modèle.</p></div><span class="expert-hero-count">3 parcours guidés</span></div>
-<div class="expert-toolbar"><label for="expert-parcours-search">Rechercher un parcours</label><input id="expert-parcours-search" type="search" placeholder="TVA, tenue, clôture…" data-expert-filter="expert-parcours-grid"><span class="expert-note">Les coches sont mémorisées uniquement sur cet appareil. Elles ne valident aucune mission en base.</span></div>
-<div class="expert-parcours-grid" id="expert-parcours-grid">
-{% for parcours in [
- ('tenue','Tenue comptable','Comptabilité courante','Collecte et contrôle des pièces|Classement et saisie des écritures|Rapprochement bancaire|Révision des comptes|Validation du dossier'),
- ('tva','Déclaration de TVA','Fiscalité périodique','Vérifier la période déclarative|Contrôler les factures et la TVA|Rapprocher les comptes de TVA|Préparer les montants déclaratifs|Faire valider et archiver la preuve'),
- ('cloture','Clôture annuelle','Révision et bilan','Identifier les documents manquants|Effectuer les écritures d’inventaire|Justifier les soldes et rapprochements|Préparer le dossier de révision|Soumettre à la validation du responsable')
-] %}
-<article class="expert-journey searchable" data-journey="{{ parcours[0] }}"><div class="expert-journey-head"><div><span class="expert-eyebrow">{{ parcours[2] }}</span><h3>{{ parcours[1] }}</h3></div><span class="expert-journey-counter" data-journey-count>0/5</span></div><div class="expert-progress"><div data-journey-progress></div></div><ol class="expert-journey-steps">{% for step in parcours[3].split('|') %}<li><label><input type="checkbox" data-journey-step="{{ parcours[0] }}-{{ loop.index }}"><span>{{ step }}</span></label></li>{% endfor %}</ol><div class="expert-journey-actions"><button type="button" class="outline-btn" data-journey-reset="{{ parcours[0] }}">Réinitialiser mon suivi</button><button type="button" class="outline-btn" data-go-tab="dossiers">Mes dossiers</button></div></article>
-{% endfor %}
-</div><p class="expert-empty" data-expert-empty="expert-parcours-grid" hidden>Aucun parcours correspondant.</p>
-<div class="expert-two"><article class="expert-card"><h3>Préparer une mission</h3><p>Avant de démarrer, vérifiez le client concerné, la période, les pièces disponibles et le responsable chargé de la validation.</p><div class="expert-action-row"><button type="button" class="outline-btn" data-go-tab="dossiers">Ouvrir les dossiers</button><button type="button" class="outline-btn" data-go-tab="taches">Consulter les tâches</button></div></article><article class="expert-card"><h3>Suivi métier</h3><p>Les parcours ci-dessus sont des guides interactifs. Pour affecter une mission à un collaborateur, enregistrer une date limite ou certifier une validation, un module serveur dédié reste nécessaire.</p><span class="status">Suivi local — non contractuel</span></article></div>
-
-
-<div class="cabinet-detail-section">
-  <h2>Bibliothèque des procédures</h2><p>Repères pratiques pour préparer une mission. Les étapes ne remplacent pas les contrôles et validations du cabinet.</p>
-  <div class="expert-two">
-    <article class="expert-card"><h3>Contrôles avant traitement</h3><ul class="cabinet-checklist"><li>Confirmer le client, l'exercice et la période</li><li>Identifier les pièces manquantes et leur provenance</li><li>Vérifier les justificatifs et les écritures en attente</li><li>Consigner les anomalies et demander une validation</li></ul></article>
-    <article class="expert-card"><h3>Livrables et points de vigilance</h3><ul class="cabinet-checklist"><li>Conserver les justificatifs utiles dans un espace autorisé</li><li>Rapprocher les soldes et vérifier les écarts</li><li>Tracer les corrections et les validations</li><li>Contrôler les dates réglementaires auprès des sources officielles</li></ul></article>
-  </div>
-  <div class="expert-two"><article class="expert-card"><h3>Tenue comptable : détail</h3><p>Collecter les pièces, vérifier leur complétude, organiser les journaux, rapprocher les mouvements bancaires et préparer une revue des comptes.</p></article><article class="expert-card"><h3>TVA et clôture : détail</h3><p>Contrôler la période, les bases et taux applicables, rapprocher les comptes, préparer les éléments de déclaration et soumettre les écritures d'inventaire à validation.</p></article></div>
-</div>
-<div class="cabinet-subsection"><div class="cabinet-section-divider"><h2>Calendrier de préparation</h2><p>Calendrier visuel : aucune échéance métier n'est encore enregistrée.</p></div>
-
-            <div class="section-title">
-                <h2 id="titre-echeances">Échéances</h2>
-                <span class="pill">Suivi des obligations</span>
-            </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Calendrier des échéances</h3>
-
-                <p>
-                    Le calendrier permettra de suivre
-                    les déclarations de TVA, les obligations
-                    comptables, les rendez-vous et les alertes
-                    propres aux dossiers clients.
-                </p>
-
-                <span class="status">
-                    Module en préparation
-                </span>
-
-            </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <div class="panel-head"><h3>Calendrier mensuel</h3><span class="pill">Vue de calendrier</span></div>
-                    <div class="calendar-controls">
-                        <button type="button" data-cal-prev aria-label="Mois précédent">‹</button>
-                        <strong data-cal-label></strong>
-                        <button type="button" data-cal-next aria-label="Mois suivant">›</button>
+                                <p>Aucune tâche enregistrée.</p>
+                            {% endfor %}
+                        </article>
                     </div>
-                    <div class="calendar-grid" data-cal-grid aria-label="Calendrier du mois"></div>
-                    <p class="section-help">Le calendrier est interactif mais ne contient pas encore d'échéances enregistrées.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Catégories d'échéances prévues</h3>
-                    <ul class="cabinet-checklist">
-                        <li>Déclarations fiscales et TVA</li>
-                        <li>Clôtures et révisions comptables</li>
-                        <li>Obligations sociales</li>
-                        <li>Rendez-vous et demandes de pièces</li>
-                        <li>Alertes internes et rappels clients</li>
-                    </ul>
-                    <p class="section-help">Les dates et obligations exactes doivent être issues de données métier fiables, jamais générées automatiquement depuis ce calendrier visuel.</p>
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <h3>Préparation du module</h3>
-                <p>Pour rendre les échéances opérationnelles, il faudra enregistrer au minimum le dossier client, le type d'obligation, la date d'échéance, le statut, le responsable et l'historique de modification.</p>
-                <span class="status">Module serveur non connecté</span>
-            </article>
-
-        </div><div class="cabinet-detail-section"><h2>Bibliothèque des procédures complémentaires</h2><p>Guides de préparation à adapter aux procédures internes et à la situation du client. Les contrôles réglementaires doivent être validés par un professionnel compétent.</p><div class="expert-parcours-grid">{% for name,scope,steps in [('Intégration d’un nouveau dossier','Entrée en relation','Recueillir les coordonnées et les mandats|Identifier les obligations du dossier|Vérifier les accès et les pièces initiales|Organiser les échanges avec le client|Faire valider le démarrage'),('Révision périodique','Contrôle comptable','Vérifier la complétude des pièces|Contrôler les rapprochements bancaires|Examiner les comptes d’attente|Documenter les anomalies|Soumettre la revue au responsable'),('Préparation de la paie','Social','Collecter les éléments variables|Vérifier les absences et mouvements|Préparer les données de paie|Contrôler les éléments transmis|Faire valider par le responsable'),('Suivi des demandes client','Relation client','Identifier la demande|Qualifier la priorité|Vérifier les pièces disponibles|Préparer une réponse documentée|Clôturer après confirmation'),('Préparation du bilan','Travaux annuels','Contrôler les immobilisations|Examiner les provisions et charges à payer|Vérifier les rapprochements|Documenter les travaux de révision|Soumettre pour validation'),('Contrôle qualité','Supervision','Vérifier les pièces justificatives|Contrôler les écritures sensibles|Examiner les écarts|Tracer les points en suspens|Faire valider les corrections')] %}{% set journey_id = 'extra-' ~ loop.index %}<article class="expert-journey" data-journey="{{ journey_id }}"><div class="expert-journey-head"><div><span class="expert-eyebrow">{{ scope }}</span><h3>{{ name }}</h3></div><span class="expert-journey-counter" data-journey-count>0/5</span></div><div class="expert-progress"><div data-journey-progress></div></div><ol class="expert-journey-steps">{% for step in steps.split('|') %}<li><label><input type="checkbox" data-journey-step="{{ journey_id }}-{{ loop.index }}"><span>{{ step }}</span></label></li>{% endfor %}</ol><div class="expert-journey-actions"><button type="button" class="outline-btn" data-journey-reset="{{ journey_id }}">Réinitialiser</button></div></article>{% endfor %}</div></div><div class="cabinet-detail-section"><h2>Fiche de préparation de mission</h2><p>Note personnelle enregistrée dans ce navigateur, non synchronisée et à utiliser sans données sensibles.</p><div class="expert-two"><article class="expert-card"><label for="mission-local-note">Points de préparation généraux</label><textarea id="mission-local-note" data-local-note="mission" rows="5" placeholder="Ex. vérifier les pièces manquantes (sans données personnelles)"></textarea><button type="button" class="outline-btn" data-clear-note="mission">Effacer la note</button></article><article class="expert-card"><h3>Avant validation</h3><ul class="cabinet-checklist"><li>Contrôler le périmètre et la période de la mission</li><li>Vérifier l'exhaustivité des pièces</li><li>Documenter les points non résolus</li><li>Faire valider par le responsable habilité</li></ul></article></div></div></section>
-<section class="tab-panel" id="dossiers" data-panel="dossiers" hidden>
-
-            <div class="section-title">
-                <h2 id="titre-dossiers">Mes dossiers</h2>
-                <span class="pill">Portefeuille clients</span>
-            </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Portefeuille de dossiers</h3>
-
-                <p>
-                    Retrouvez les clients inscrits et
-                    consultez leurs informations principales.
-                    La gestion détaillée des missions
-                    sera enrichie ultérieurement.
-                </p>
-
-                <label for="dossier-filter">
-                    Rechercher un dossier
-                </label>
-
-                <input
-                    id="dossier-filter"
-                    class="filter cabinet-search"
-                    type="search"
-                    data-filter-target="dossier-list"
-                    placeholder="Rechercher un client..."
-                    autocomplete="off"
-                >
-
-                <div id="dossier-list">
-
-                    {% for user in users %}
-
-                        <div class="record searchable cabinet-record">
-
-                            <div>
-                                <strong>▤ {{ user.name }}</strong>
-                                <small>{{ user.email }}</small>
+                    <div class="cabinet-grid two">
+                        <article class="cabinet-panel">
+                            <h3>Suivi de l'avancement</h3>
+                            <div class="metric-row"><span>En attente</span><strong>{{ active_tasks|length }}</strong></div>
+                            <div class="metric-row"><span>Terminées</span><strong>{{ done_tasks|length }}</strong></div>
+                            <div class="metric-row"><span>Urgentes (tous statuts)</span><strong>{{ urgent_tasks|length }}</strong></div>
+                            <div class="progress-line">
+                                <div data-progress="{{ (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 }}">
+                                </div>
                             </div>
-
+                            <p class="section-help">{{ (done_tasks|length * 100 / tasks|length)|round|int if tasks|length else 0 }} % de tâches terminées.</p>
+                        </article>
+                        <article class="cabinet-panel">
+                            <h3>Filtrer les tâches</h3>
+                            <p class="section-help">Filtre local sur les tâches affichées, sans modification de la base.</p>
+                            <div class="filter-row" role="group" aria-label="Filtre des tâches">
+                                <button type="button" class="filter-chip active" data-task-filter="all">Toutes</button>
+                                <button type="button" class="filter-chip" data-task-filter="open">En cours</button>
+                                <button type="button" class="filter-chip" data-task-filter="done">Terminées</button>
+                            </div>
+                            <label for="task-search">Recherche par intitulé ou priorité</label>
+                            <input id="task-search"
+                                   class="filter cabinet-search"
+                                   type="search"
+                                   data-filter-target="task-detail-list"
+                                   placeholder="Ex. TVA, urgente…">
+                        </article>
+                    </div>
+                    <article class="cabinet-panel">
+                        <div class="panel-head">
+                            <h3>Registre détaillé des tâches</h3>
+                            <span class="pill">{{ tasks|length }} tâches</span>
                         </div>
-
-                    {% else %}
-
-                        <p>Aucun dossier client.</p>
-
-                    {% endfor %}
-
-                </div>
-
-            </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <div class="panel-head"><h3>Répartition du portefeuille</h3><span class="pill">Vue actuelle</span></div>
-                    <div class="metric-row"><span>Dossiers associés à des comptes clients</span><strong>{{ users|length }}</strong></div>
-                    <div class="metric-row"><span>Références documentaires affichées</span><strong>{{ docs|length }}</strong></div>
-                    <p class="section-help">Un compte client est présenté comme un dossier dans cette version. Les missions, exercices et responsables de dossiers nécessiteront des tables dédiées.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Informations disponibles</h3>
-                    <ul class="cabinet-checklist">
-                        <li>Identification du client</li>
-                        <li>Adresse électronique du compte</li>
-                        <li>Historique récent des documents référencés</li>
-                        <li>Contact depuis la messagerie du cabinet</li>
-                    </ul>
-                    <p class="section-help">Les pièces comptables téléversées et le suivi détaillé des missions ne sont pas encore implémentés.</p>
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <div class="panel-head"><h3>Références documentaires récentes</h3><span class="muted-label">Documents liés aux clients</span></div>
-                <label for="document-filter">Rechercher une référence ou un client</label>
-                <input id="document-filter" class="filter cabinet-search" type="search" data-filter-target="document-list" placeholder="Titre, client ou statut…" autocomplete="off">
-                <div id="document-list" class="cabinet-list">
-                    {% for doc in docs %}
-                    <article class="cabinet-record searchable">
-                        <div><strong>{{ doc.title }}</strong><small>{{ doc.client_name }} · {{ doc.created_at }}</small></div>
-                        <span class="status">{{ doc.status }}</span>
+                        <div id="task-detail-list" class="cabinet-list">
+                            {% for task in tasks %}
+                                <article class="cabinet-record searchable task-row"
+                                         data-task-status="{{ 'done' if task.status == 'Terminée' else 'open' }}">
+                                    <div>
+                                        <strong>{{ task.title }}</strong>
+                                        <small>Créée le {{ task.created_at }}</small>
+                                        <small>Statut : {{ task.status }}</small>
+                                    </div>
+                                    <div class="record-actions">
+                                        <span class="priority priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+                                        {% if task.status != "Terminée" %}
+                                            <form method="post"
+                                                  action="{{ url_for('complete_task', task_id=task.id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="small-btn">Terminer</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="completed-label">Terminée</span>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% else %}
+                                <p class="empty-state">Aucune tâche enregistrée.</p>
+                            {% endfor %}
+                        </div>
+                        <p class="filter-empty"
+                           data-empty-for="task-detail-list"
+                           hidden>Aucune tâche ne correspond aux filtres.</p>
                     </article>
-                    {% else %}
-                    <p class="empty-state">Aucune référence documentaire disponible.</p>
-                    {% endfor %}
-                </div>
-                <p class="filter-empty" data-empty-for="document-list" hidden>Aucune référence ne correspond à la recherche.</p>
-            </article>
-
-        <div class="cabinet-detail-section"><h2>Vue détaillée du portefeuille</h2><p>Les fiches ci-dessous correspondent aux comptes clients existants. Les missions et exercices comptables ne sont pas encore gérés par une table dédiée.</p><div class="expert-two"><article class="expert-card"><h3>Comptes clients</h3><div class="expert-scroll-list">{% for user in users %}<div class="expert-metric"><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span><button type="button" class="outline-btn" data-message-client="{{ user.id }}">Contacter</button></div>{% else %}<p>Aucun compte client.</p>{% endfor %}</div></article><article class="expert-card"><h3>Points de contrôle du dossier</h3><ul class="cabinet-checklist"><li>Coordonnées et identification à vérifier</li><li>Documents reçus et documents manquants</li><li>Correspondance avec le bon interlocuteur</li><li>Historique des échanges</li><li>Responsable et autorisations : module à développer</li></ul><button type="button" class="outline-btn" data-go-tab="mon-cabinet">Accéder à la messagerie</button></article></div></div></section>
-<section class="tab-panel" id="mon-cabinet" data-panel="mon-cabinet" hidden>
-<div class="section-title"><h2>Mon cabinet</h2><span class="pill">Clients, échanges et organisation</span></div>
-
-<div class="expert-section-hero"><div><span class="expert-eyebrow">ESPACE DE TRAVAIL INTERNE</span><h3>Vue d'ensemble du cabinet</h3><p>Centralisez les contacts, les échanges et les documents associés aux comptes clients.</p></div><span class="expert-hero-count">{{ users|length }} compte{{ 's' if users|length != 1 else '' }}</span></div>
-<div class="expert-quick-grid"><button type="button" class="expert-quick-action" data-go-tab="dossiers"><strong>Portefeuille clients</strong><span>Rechercher les dossiers et références</span></button><button type="button" class="expert-quick-action" data-go-tab="taches"><strong>Organisation des tâches</strong><span>Créer, prioriser et terminer une tâche</span></button><button type="button" class="expert-quick-action" data-go-tab="parcours"><strong>Procédures métier</strong><span>Consulter les étapes de travail</span></button></div>
-<div class="expert-two"><article class="expert-card"><h3>Activité du cabinet</h3><div class="expert-metric"><span>Tâches non terminées</span><strong>{{ active_tasks|length }}</strong></div><div class="expert-metric"><span>Tâches terminées</span><strong>{{ done_tasks|length }}</strong></div><div class="expert-metric"><span>Documents récents affichés</span><strong>{{ docs|length }}</strong></div><div class="expert-metric"><span>Messages récents affichés</span><strong>{{ messages|length }}</strong></div></article><article class="expert-card"><h3>Votre session</h3><div class="expert-profile"><span class="expert-avatar">{{ session.get('name', 'D')[:1]|upper }}</span><div><strong>{{ session.get('name', 'Cabinet DATENSIS') }}</strong><small>Accès interne · {{ session.get('role','cabinet') }}</small></div></div><p>La gestion des collaborateurs, l'attribution des dossiers et les habilitations individuelles ne sont pas encore disponibles dans le backend.</p><span class="status">Compte interne connecté</span></article></div>
-<div class="cabinet-grid three"><article class="cabinet-panel"><h3>Clients inscrits</h3><div class="cabinet-big-number">{{ users|length }}</div><p class="section-help">Comptes clients disponibles</p></article><article class="cabinet-panel"><h3>Documents récents</h3><div class="cabinet-big-number">{{ docs|length }}</div><p class="section-help">Références affichées</p></article><article class="cabinet-panel"><h3>Messages récents</h3><div class="cabinet-big-number">{{ messages|length }}</div><p class="section-help">Échanges chargés</p></article></div>
-<div class="cabinet-subsection"><div class="cabinet-section-divider"><h2>Annuaire et contacts</h2><p>Rechercher un client et préparer un message.</p></div>
-
-            <div class="section-title">
-                <h2 id="titre-clients">Mes clients</h2>
-                <span class="pill">Annuaire clients</span>
-            </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Clients inscrits</h3>
-
-                <label for="client-filter">
-                    Rechercher un client
-                </label>
-
-                <input
-                    id="client-filter"
-                    class="filter cabinet-search"
-                    type="search"
-                    data-filter-target="client-list"
-                    placeholder="Rechercher un client..."
-                    autocomplete="off"
-                >
-
-                <div id="client-list">
-
-                    {% for user in users %}
-
-                        <div class="record searchable cabinet-record">
-
-                            <div>
-                                <strong>{{ user.name }}</strong>
-                                <small>{{ user.email }}</small>
-                            </div>
-
+                </div><div class="cabinet-detail-section"><h2>Plan de travail et priorités</h2><p>Retrouvez les actions à traiter, les urgences et les tâches terminées. Les échéances et affectations ne sont pas encore enregistrées dans cette version.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Priorités urgentes</h3>{% for task in high_tasks[:8] %}<div class="expert-metric"><span>{{ task.title }}</span><strong>{{ task.priority }}</strong></div>{% else %}<p>Aucune tâche urgente en cours.</p>{% endfor %}</article><article class="expert-card"><h3>Règles de priorisation</h3><ol class="cabinet-steps"><li>Traiter les urgences en premier.</li><li>Vérifier les pièces et les demandes clients.</li><li>Préparer les contrôles avant validation.</li><li>Clôturer la tâche après vérification.</li></ol></article><article class="expert-card"><h3>Accès métier</h3><p>Reliez votre activité aux procédures et aux dossiers.</p><div class="expert-action-row"><button type="button" class="outline-btn" data-go-tab="parcours">Ouvrir les parcours</button><button type="button" class="outline-btn" data-go-tab="dossiers">Voir les dossiers</button></div></article></div></div></section>
+                <section class="tab-panel"
+                         id="parcours"
+                         data-panel="parcours"
+                         aria-labelledby="titre-parcours"
+                         hidden>
+                    <div class="section-title">
+                        <h2 id="titre-parcours">Mes parcours</h2>
+                        <span class="pill">Processus métier</span>
+                    </div>
+                    <div class="expert-section-hero">
+                        <div>
+                            <span class="expert-eyebrow">ORGANISATION DES MISSIONS</span>
+                            <h3>Vos parcours de travail</h3>
+                            <p>Consultez les procédures métier, préparez vos interventions et suivez votre progression personnelle sur chaque modèle.</p>
                         </div>
-
-                    {% else %}
-
-                        <p>Aucun client inscrit.</p>
-
-                    {% endfor %}
-
-                </div>
-
-            </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <h3>Fiche contact rapide</h3>
-                    <p class="section-help">Sélectionnez un client pour préparer un message depuis l'espace cabinet.</p>
-                    <label for="client-quick-select">Choisir un client</label>
-                    <select id="client-quick-select" data-client-quick-select>
-                        <option value="">Sélectionner un client</option>
+                        <span class="expert-hero-count">3 parcours guidés</span>
+                    </div>
+                    <div class="expert-toolbar">
+                        <label for="expert-parcours-search">Rechercher un parcours</label><input id="expert-parcours-search"
+                                                                                                 type="search"
+                                                                                                 placeholder="TVA, tenue, clôture…"
+                                                                                                 data-expert-filter="expert-parcours-grid"><span class="expert-note">Les coches sont mémorisées uniquement sur cet appareil. Elles ne valident aucune mission en base.</span>
+                    </div>
+                    <div class="expert-parcours-grid" id="expert-parcours-grid">
+                        {% for parcours in [
+                            ('tenue','Tenue comptable','Comptabilité courante','Collecte et contrôle des pièces|Classement et saisie des écritures|Rapprochement bancaire|Révision des comptes|Validation du dossier'),
+                            ('tva','Déclaration de TVA','Fiscalité périodique','Vérifier la période déclarative|Contrôler les factures et la TVA|Rapprocher les comptes de TVA|Préparer les montants déclaratifs|Faire valider et archiver la preuve'),
+                            ('cloture','Clôture annuelle','Révision et bilan','Identifier les documents manquants|Effectuer les écritures d’inventaire|Justifier les soldes et rapprochements|Préparer le dossier de révision|Soumettre à la validation du responsable')
+                        ] %}
+                            <article class="expert-journey searchable" data-journey="{{ parcours[0] }}"><div class="expert-journey-head"><div><span class="expert-eyebrow">{{ parcours[2] }}</span><h3>{{ parcours[1] }}</h3></div><span class="expert-journey-counter" data-journey-count>0/5</span></div><div class="expert-progress"><div data-journey-progress></div></div><ol class="expert-journey-steps">{% for step in parcours[3].split('|') %}<li><label><input type="checkbox"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                          data-journey-step="{{ parcours[0] }}-{{ loop.index }}"><span>{{ step }}</span></label></li>{% endfor %}</ol><div class="expert-journey-actions"><button type="button"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  class="outline-btn"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  data-journey-reset="{{ parcours[0] }}">Réinitialiser mon suivi</button><button type="button" class="outline-btn" data-go-tab="dossiers">Mes dossiers</button></div></article>
+                        {% endfor %}
+                    </div>
+                    <p class="expert-empty"
+                       data-expert-empty="expert-parcours-grid"
+                       hidden>Aucun parcours correspondant.</p>
+                    <div class="expert-two">
+                        <article class="expert-card">
+                            <h3>Préparer une mission</h3>
+                            <p>Avant de démarrer, vérifiez le client concerné, la période, les pièces disponibles et le responsable chargé de la validation.</p>
+                            <div class="expert-action-row">
+                                <button type="button" class="outline-btn" data-go-tab="dossiers">Ouvrir les dossiers</button><button type="button" class="outline-btn" data-go-tab="taches">Consulter les tâches</button>
+                            </div>
+                        </article><article class="expert-card">
+                            <h3>Suivi métier</h3>
+                            <p>Les parcours ci-dessus sont des guides interactifs. Pour affecter une mission à un collaborateur, enregistrer une date limite ou certifier une validation, un module serveur dédié reste nécessaire.</p>
+                            <span class="status">Suivi local — non contractuel</span></article>
+                    </div>
+                    <div class="cabinet-detail-section">
+                        <h2>Bibliothèque des procédures</h2>
+                        <p>Repères pratiques pour préparer une mission. Les étapes ne remplacent pas les contrôles et validations du cabinet.</p>
+                        <div class="expert-two">
+                            <article class="expert-card">
+                                <h3>Contrôles avant traitement</h3>
+                                <ul class="cabinet-checklist">
+                                    <li>Confirmer le client, l'exercice et la période</li>
+                                    <li>Identifier les pièces manquantes et leur provenance</li>
+                                    <li>Vérifier les justificatifs et les écritures en attente</li>
+                                    <li>Consigner les anomalies et demander une validation</li>
+                                </ul>
+                            </article>
+                            <article class="expert-card">
+                                <h3>Livrables et points de vigilance</h3>
+                                <ul class="cabinet-checklist">
+                                    <li>Conserver les justificatifs utiles dans un espace autorisé</li>
+                                    <li>Rapprocher les soldes et vérifier les écarts</li>
+                                    <li>Tracer les corrections et les validations</li>
+                                    <li>Contrôler les dates réglementaires auprès des sources officielles</li>
+                                </ul>
+                            </article>
+                        </div>
+                        <div class="expert-two">
+                            <article class="expert-card">
+                                <h3>Tenue comptable : détail</h3>
+                                <p>Collecter les pièces, vérifier leur complétude, organiser les journaux, rapprocher les mouvements bancaires et préparer une revue des comptes.</p>
+                            </article><article class="expert-card">
+                                <h3>TVA et clôture : détail</h3>
+                                <p>Contrôler la période, les bases et taux applicables, rapprocher les comptes, préparer les éléments de déclaration et soumettre les écritures d'inventaire à validation.</p>
+                            </article>
+                        </div>
+                    </div>
+                    <div class="cabinet-subsection">
+                        <div class="cabinet-section-divider">
+                            <h2>Calendrier de préparation</h2>
+                            <p>Calendrier visuel : aucune échéance métier n'est encore enregistrée.</p>
+                        </div>
+                        <div class="section-title">
+                            <h2 id="titre-echeances">Échéances</h2>
+                            <span class="pill">Suivi des obligations</span>
+                        </div>
+                        <article class="panel cabinet-panel">
+                            <h3>Calendrier des échéances</h3>
+                            <p>
+                                Le calendrier permettra de suivre
+                                les déclarations de TVA, les obligations
+                                comptables, les rendez-vous et les alertes
+                                propres aux dossiers clients.
+                            </p>
+                            <span class="status">Module en préparation</span>
+                        </article>
+                        <div class="cabinet-grid two">
+                            <article class="cabinet-panel">
+                                <div class="panel-head">
+                                    <h3>Calendrier mensuel</h3>
+                                    <span class="pill">Vue de calendrier</span>
+                                </div>
+                                <div class="calendar-controls">
+                                    <button type="button" data-cal-prev aria-label="Mois précédent">‹</button>
+                                    <strong data-cal-label></strong>
+                                    <button type="button" data-cal-next aria-label="Mois suivant">›</button>
+                                </div>
+                                <div class="calendar-grid" data-cal-grid aria-label="Calendrier du mois"></div>
+                                <p class="section-help">Le calendrier est interactif mais ne contient pas encore d'échéances enregistrées.</p>
+                            </article>
+                            <article class="cabinet-panel">
+                                <h3>Catégories d'échéances prévues</h3>
+                                <ul class="cabinet-checklist">
+                                    <li>Déclarations fiscales et TVA</li>
+                                    <li>Clôtures et révisions comptables</li>
+                                    <li>Obligations sociales</li>
+                                    <li>Rendez-vous et demandes de pièces</li>
+                                    <li>Alertes internes et rappels clients</li>
+                                </ul>
+                                <p class="section-help">Les dates et obligations exactes doivent être issues de données métier fiables, jamais générées automatiquement depuis ce calendrier visuel.</p>
+                            </article>
+                        </div>
+                        <article class="cabinet-panel">
+                            <h3>Préparation du module</h3>
+                            <p>Pour rendre les échéances opérationnelles, il faudra enregistrer au minimum le dossier client, le type d'obligation, la date d'échéance, le statut, le responsable et l'historique de modification.</p>
+                            <span class="status">Module serveur non connecté</span>
+                        </article>
+                    </div><div class="cabinet-detail-section"><h2>Bibliothèque des procédures complémentaires</h2><p>Guides de préparation à adapter aux procédures internes et à la situation du client. Les contrôles réglementaires doivent être validés par un professionnel compétent.</p><div class="expert-parcours-grid">{% for name,scope,steps in [('Intégration d’un nouveau dossier','Entrée en relation','Recueillir les coordonnées et les mandats|Identifier les obligations du dossier|Vérifier les accès et les pièces initiales|Organiser les échanges avec le client|Faire valider le démarrage'),('Révision périodique','Contrôle comptable','Vérifier la complétude des pièces|Contrôler les rapprochements bancaires|Examiner les comptes d’attente|Documenter les anomalies|Soumettre la revue au responsable'),('Préparation de la paie','Social','Collecter les éléments variables|Vérifier les absences et mouvements|Préparer les données de paie|Contrôler les éléments transmis|Faire valider par le responsable'),('Suivi des demandes client','Relation client','Identifier la demande|Qualifier la priorité|Vérifier les pièces disponibles|Préparer une réponse documentée|Clôturer après confirmation'),('Préparation du bilan','Travaux annuels','Contrôler les immobilisations|Examiner les provisions et charges à payer|Vérifier les rapprochements|Documenter les travaux de révision|Soumettre pour validation'),('Contrôle qualité','Supervision','Vérifier les pièces justificatives|Contrôler les écritures sensibles|Examiner les écarts|Tracer les points en suspens|Faire valider les corrections')] %}{% set journey_id = 'extra-' ~ loop.index %}<article class="expert-journey" data-journey="{{ journey_id }}"><div class="expert-journey-head"><div><span class="expert-eyebrow">{{ scope }}</span><h3>{{ name }}</h3></div><span class="expert-journey-counter" data-journey-count>0/5</span></div><div class="expert-progress"><div data-journey-progress></div></div><ol class="expert-journey-steps">{% for step in steps.split('|') %}<li><label><input type="checkbox" data-journey-step="{{ journey_id }}-{{ loop.index }}"><span>{{ step }}</span></label></li>{% endfor %}</ol><div class="expert-journey-actions"><button type="button"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       class="outline-btn"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       data-journey-reset="{{ journey_id }}">Réinitialiser</button></div></article>{% endfor %}</div></div><div class="cabinet-detail-section"><h2>Fiche de préparation de mission</h2><p>Note personnelle enregistrée dans ce navigateur, non synchronisée et à utiliser sans données sensibles.</p><div class="expert-two"><article class="expert-card"><label for="mission-local-note">Points de préparation généraux</label><textarea id="mission-local-note"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          data-local-note="mission"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          rows="5"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          placeholder="Ex. vérifier les pièces manquantes (sans données personnelles)"></textarea><button type="button" class="outline-btn" data-clear-note="mission">Effacer la note</button></article><article class="expert-card"><h3>Avant validation</h3><ul class="cabinet-checklist"><li>Contrôler le périmètre et la période de la mission</li><li>Vérifier l'exhaustivité des pièces</li><li>Documenter les points non résolus</li><li>Faire valider par le responsable habilité</li></ul></article></div></div></section>
+                    <section class="tab-panel" id="dossiers" data-panel="dossiers" hidden>
+                        <div class="section-title">
+                            <h2 id="titre-dossiers">Mes dossiers</h2>
+                            <span class="pill">Portefeuille clients</span>
+                        </div>
+                        <article class="panel cabinet-panel">
+                            <h3>Portefeuille de dossiers</h3>
+                            <p>
+                                Retrouvez les clients inscrits et
+                                consultez leurs informations principales.
+                                La gestion détaillée des missions
+                                sera enrichie ultérieurement.
+                            </p>
+                            <label for="dossier-filter">Rechercher un dossier</label>
+                            <input id="dossier-filter"
+                                   class="filter cabinet-search"
+                                   type="search"
+                                   data-filter-target="dossier-list"
+                                   placeholder="Rechercher un client..."
+                                   autocomplete="off">
+                            <div id="dossier-list">
+                                {% for user in users %}
+                                    <div class="record searchable cabinet-record">
+                                        <div>
+                                            <strong>▤ {{ user.name }}</strong>
+                                            <small>{{ user.email }}</small>
+                                        </div>
+                                        <button type="button"
+                                                class="outline-btn cabinet-enterprise-open"
+                                                data-enterprise-url="{{ url_for('enterprise.cabinet_enterprise', user_id=user.id) }}"
+                                                data-enterprise-client-id="{{ user.id }}"
+                                                data-enterprise-client-name="{{ user.name }}"
+                                                aria-controls="cabinet-enterprise-detail"
+                                                aria-expanded="false">Consulter le dossier</button>
+                                    </div>
+                                {% else %}
+                                    <p>Aucun dossier client.</p>
+                                {% endfor %}
+                            </div>
+                        </article>
+                        <!-- MODULE ENTREPRISE - CONSULTATION CABINET -->
+                        <article class="panel cabinet-panel cabinet-enterprise-detail"
+                                 id="cabinet-enterprise-detail"
+                                 aria-labelledby="cabinet-enterprise-title"
+                                 hidden>
+                            <header class="cabinet-enterprise-header">
+                                <div>
+                                    <span class="expert-eyebrow">DOSSIER PROFESSIONNEL</span>
+                                    <h3 id="cabinet-enterprise-title" tabindex="-1">Fiche entreprise</h3>
+                                    <p id="cabinet-enterprise-client-name"></p>
+                                </div>
+                                <button type="button" class="outline-btn" id="cabinet-enterprise-close">Fermer</button>
+                            </header>
+                            <p id="cabinet-enterprise-status"
+                               class="cabinet-enterprise-status"
+                               role="status"
+                               aria-live="polite">Sélectionnez un dossier client.</p>
+                            <div id="cabinet-enterprise-error"
+                                 class="cabinet-enterprise-error"
+                                 role="alert"
+                                 hidden></div>
+                            <div id="cabinet-enterprise-content" hidden>
+                                <div class="cabinet-enterprise-grid">
+                                    <section class="expert-card cabinet-enterprise-card">
+                                        <h3>Informations administratives</h3>
+                                        <dl class="cabinet-enterprise-fields">
+                                            {% for field, label in [
+                                                ('company_name', 'Raison sociale'),
+                                                ('siren', 'SIREN'),
+                                                ('address', 'Adresse'),
+                                                ('postal_code', 'Code postal'),
+                                                ('city', 'Ville'),
+                                                ('country', 'Pays')
+                                            ] %}
+                                                <div class="cabinet-enterprise-field">
+                                                    <dt>{{ label }}</dt>
+                                                    <dd data-enterprise-field="{{ field }}">
+                                                        Non renseigné
+                                                    </dd>
+                                                </div>
+                                            {% endfor %}
+                                        </dl>
+                                    </section>
+                                    <section class="expert-card cabinet-enterprise-card">
+                                        <h3>Informations complémentaires</h3>
+                                        <dl class="cabinet-enterprise-fields">
+                                            {% for field, label in [
+                                                ('siret', 'SIRET'),
+                                                ('legal_form', 'Forme juridique'),
+                                                ('activity', 'Activité principale'),
+                                                ('ape_code', 'Code APE'),
+                                                ('closing_date', "Clôture de l'exercice"),
+                                                ('updated_at', 'Dernière mise à jour')
+                                            ] %}
+                                                <div class="cabinet-enterprise-field">
+                                                    <dt>{{ label }}</dt>
+                                                    <dd data-enterprise-field="{{ field }}">
+                                                        Non renseigné
+                                                    </dd>
+                                                </div>
+                                            {% endfor %}
+                                        </dl>
+                                    </section>
+                                </div>
+                            </div>
+                            <footer class="cabinet-enterprise-actions">
+                                <button type="button"
+                                        class="outline-btn"
+                                        id="cabinet-enterprise-refresh">Actualiser les informations</button>
+                                <button type="button"
+                                        class="primary"
+                                        id="cabinet-enterprise-contact"
+                                        disabled>Contacter le client</button>
+                            </footer>
+                        </article>
+                        <div class="cabinet-grid two">
+                            <article class="cabinet-panel">
+                                <div class="panel-head">
+                                    <h3>Répartition du portefeuille</h3>
+                                    <span class="pill">Vue actuelle</span>
+                                </div>
+                                <div class="metric-row"><span>Dossiers associés à des comptes clients</span><strong>{{ users|length }}</strong></div>
+                                <div class="metric-row"><span>Références documentaires affichées</span><strong>{{ docs|length }}</strong></div>
+                                <p class="section-help">Un compte client est présenté comme un dossier dans cette version. Les missions, exercices et responsables de dossiers nécessiteront des tables dédiées.</p>
+                            </article>
+                            <article class="cabinet-panel">
+                                <h3>Informations disponibles</h3>
+                                <ul class="cabinet-checklist">
+                                    <li>Identification du client</li>
+                                    <li>Adresse électronique du compte</li>
+                                    <li>Historique récent des documents référencés</li>
+                                    <li>Contact depuis la messagerie du cabinet</li>
+                                </ul>
+                                <p class="section-help">Les pièces comptables téléversées et le suivi détaillé des missions ne sont pas encore implémentés.</p>
+                            </article>
+                        </div>
+                        <article class="cabinet-panel">
+                            <div class="panel-head">
+                                <h3>Références documentaires récentes</h3>
+                                <span class="muted-label">Documents liés aux clients</span>
+                            </div>
+                            <label for="document-filter">Rechercher une référence ou un client</label>
+                            <input id="document-filter"
+                                   class="filter cabinet-search"
+                                   type="search"
+                                   data-filter-target="document-list"
+                                   placeholder="Titre, client ou statut…"
+                                   autocomplete="off">
+                            <div id="document-list" class="cabinet-list">
+                                {% for doc in docs %}
+                                    <article class="cabinet-record searchable">
+                                        <div><strong>{{ doc.title }}</strong><small>{{ doc.client_name }} · {{ doc.created_at }}</small></div>
+                                        <span class="status">{{ doc.status }}</span>
+                                    </article>
+                                {% else %}
+                                    <p class="empty-state">Aucune référence documentaire disponible.</p>
+                                {% endfor %}
+                            </div>
+                            <p class="filter-empty"
+                               data-empty-for="document-list"
+                               hidden>Aucune référence ne correspond à la recherche.</p>
+                        </article>
+                        <div class="cabinet-detail-section"><h2>Vue détaillée du portefeuille</h2><p>Les fiches ci-dessous correspondent aux comptes clients existants. Les missions et exercices comptables ne sont pas encore gérés par une table dédiée.</p><div class="expert-two"><article class="expert-card"><h3>Comptes clients</h3><div class="expert-scroll-list">{% for user in users %}<div class="expert-metric"><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span><button type="button" class="outline-btn" data-message-client="{{ user.id }}">Contacter</button></div>{% else %}<p>Aucun compte client.</p>{% endfor %}</div></article><article class="expert-card"><h3>Points de contrôle du dossier</h3><ul class="cabinet-checklist"><li>Coordonnées et identification à vérifier</li><li>Documents reçus et documents manquants</li><li>Correspondance avec le bon interlocuteur</li><li>Historique des échanges</li><li>Responsable et autorisations : module à développer</li></ul><button type="button" class="outline-btn" data-go-tab="mon-cabinet">Accéder à la messagerie</button></article></div></div></section>
+                    <section class="tab-panel" id="mon-cabinet" data-panel="mon-cabinet" hidden>
+                        <div class="section-title">
+                            <h2>Mon cabinet</h2>
+                            <span class="pill">Clients, échanges et organisation</span>
+                        </div>
+                        <div class="expert-section-hero">
+                            <div>
+                                <span class="expert-eyebrow">ESPACE DE TRAVAIL INTERNE</span>
+                                <h3>Vue d'ensemble du cabinet</h3>
+                                <p>Centralisez les contacts, les échanges et les documents associés aux comptes clients.</p>
+                            </div>
+                            <span class="expert-hero-count">{{ users|length }} compte{{ 's' if users|length != 1 else '' }}</span>
+                        </div>
+                        <div class="expert-quick-grid">
+                            <button type="button" class="expert-quick-action" data-go-tab="dossiers"><strong>Portefeuille clients</strong><span>Rechercher les dossiers et références</span></button><button type="button" class="expert-quick-action" data-go-tab="taches"><strong>Organisation des tâches</strong><span>Créer, prioriser et terminer une tâche</span></button><button type="button" class="expert-quick-action" data-go-tab="parcours"><strong>Procédures métier</strong><span>Consulter les étapes de travail</span></button>
+                        </div>
+                        <div class="expert-two">
+                            <article class="expert-card">
+                                <h3>Activité du cabinet</h3>
+                                <div class="expert-metric"><span>Tâches non terminées</span><strong>{{ active_tasks|length }}</strong></div>
+                                <div class="expert-metric"><span>Tâches terminées</span><strong>{{ done_tasks|length }}</strong></div>
+                                <div class="expert-metric"><span>Documents récents affichés</span><strong>{{ docs|length }}</strong></div>
+                                <div class="expert-metric"><span>Messages récents affichés</span><strong>{{ messages|length }}</strong></div>
+                            </article><article class="expert-card">
+                                <h3>Votre session</h3>
+                                <div class="expert-profile">
+                                    <span class="expert-avatar">{{ session.get('name', 'D')[:1]|upper }}</span>
+                                    <div><strong>{{ session.get('name', 'Cabinet DATENSIS') }}</strong><small>Accès interne · {{ session.get('role', 'cabinet') }}</small></div>
+                                </div>
+                                <p>La gestion des collaborateurs, l'attribution des dossiers et les habilitations individuelles ne sont pas encore disponibles dans le backend.</p>
+                                <span class="status">Compte interne connecté</span></article>
+                        </div>
+                        <div class="cabinet-grid three">
+                            <article class="cabinet-panel">
+                                <h3>Clients inscrits</h3>
+                                <div class="cabinet-big-number">{{ users|length }}</div>
+                                <p class="section-help">Comptes clients disponibles</p>
+                            </article><article class="cabinet-panel">
+                                <h3>Documents récents</h3>
+                                <div class="cabinet-big-number">{{ docs|length }}</div>
+                                <p class="section-help">Références affichées</p>
+                            </article><article class="cabinet-panel">
+                                <h3>Messages récents</h3>
+                                <div class="cabinet-big-number">{{ messages|length }}</div>
+                                <p class="section-help">Échanges chargés</p>
+                            </article>
+                        </div>
+                        <div class="cabinet-subsection">
+                            <div class="cabinet-section-divider">
+                                <h2>Annuaire et contacts</h2>
+                                <p>Rechercher un client et préparer un message.</p>
+                            </div>
+                            <div class="section-title">
+                                <h2 id="titre-clients">Mes clients</h2>
+                                <span class="pill">Annuaire clients</span>
+                            </div>
+                            <article class="panel cabinet-panel">
+                                <h3>Clients inscrits</h3>
+                                <label for="client-filter">Rechercher un client</label>
+                                <input id="client-filter"
+                                       class="filter cabinet-search"
+                                       type="search"
+                                       data-filter-target="client-list"
+                                       placeholder="Rechercher un client..."
+                                       autocomplete="off">
+                                <div id="client-list">
+                                    {% for user in users %}
+                                        <div class="record searchable cabinet-record">
+                                            <div>
+                                                <strong>{{ user.name }}</strong>
+                                                <small>{{ user.email }}</small>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <p>Aucun client inscrit.</p>
+                                    {% endfor %}
+                                </div>
+                            </article>
+                            <div class="cabinet-grid two">
+                                <article class="cabinet-panel">
+                                    <h3>Fiche contact rapide</h3>
+                                    <p class="section-help">Sélectionnez un client pour préparer un message depuis l'espace cabinet.</p>
+                                    <label for="client-quick-select">Choisir un client</label>
+                                    <select id="client-quick-select" data-client-quick-select>
+                                        <option value="">Sélectionner un client</option>
+                                        {% for user in users %}
+                                            <option value="{{ user.id }}">{{ user.name }} — {{ user.email }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="button"
+                                            class="primary"
+                                            data-client-quick-message
+                                            {% if not users %}disabled{% endif %}>Préparer un message</button>
+                                </article>
+                                <article class="cabinet-panel">
+                                    <h3>Qualité des données</h3>
+                                    <div class="metric-row"><span>Comptes clients inscrits</span><strong>{{ users|length }}</strong></div>
+                                    <p class="section-help">L'annuaire affiche les noms et e-mails fournis par les comptes existants. Les informations juridiques détaillées et les habilitations seront ajoutées côté serveur.</p>
+                                    <ul class="cabinet-checklist">
+                                        <li>Vérifier l'identité avant de partager des documents</li>
+                                        <li>Utiliser la messagerie du dossier concerné</li>
+                                        <li>Ne pas considérer un compte inscrit comme un dossier validé</li>
+                                    </ul>
+                                </article>
+                            </div>
+                            <article class="cabinet-panel">
+                                <h3>Annuaire enrichi</h3>
+                                <div class="cabinet-list">
+                                    {% for user in users %}
+                                        <div class="cabinet-record">
+                                            <div class="client-identity">
+                                                <span class="client-avatar">{{ user.name[:1]|upper }}</span>
+                                                <div><strong>{{ user.name }}</strong><small>{{ user.email }}</small></div>
+                                            </div>
+                                            <button type="button"
+                                                    class="outline-btn"
+                                                    data-message-client="{{ user.id }}">Écrire</button>
+                                        </div>
+                                    {% else %}
+                                        <p class="empty-state">Aucun client inscrit.</p>
+                                    {% endfor %}
+                                </div>
+                            </article>
+                        </div>
+                        <div class="cabinet-subsection" id="cabinet-messaging">
+                            <div class="cabinet-section-divider">
+                                <h2>Messagerie clients</h2>
+                                <p>Retrouvez les conversations par client.</p>
+                            </div>
+                            <article class="panel cabinet-panel cabinet-chat"
+                                     id="cabinet-chat"
+                                     data-cabinet-chat>
+                                <header class="panel-head">
+                                    <h3>Conversations</h3>
+                                    <span id="cabinet-chat-unread" class="pill" aria-live="polite" hidden></span>
+                                </header>
+                                <p id="cabinet-chat-connection" role="status">Messagerie classique disponible.</p>
+                                <div id="cabinet-chat-error" role="alert" hidden></div>
+                                <button type="button"
+                                        id="cabinet-chat-retry"
+                                        class="outline-btn"
+                                        hidden>Réessayer</button>
+                                <div class="cabinet-chat-layout cabinet-grid two">
+                                    <aside class="cabinet-chat-sidebar" aria-label="Conversations clients">
+                                        <label for="cabinet-chat-search">Rechercher un client</label>
+                                        <input id="cabinet-chat-search"
+                                               type="search"
+                                               class="cabinet-search"
+                                               data-filter-target="cabinet-chat-clients"
+                                               placeholder="Nom ou adresse électronique"
+                                               autocomplete="off">
+                                        <div id="cabinet-chat-clients" class="cabinet-list">
+                                            {% for user in users %}
+                                                <div class="cabinet-record searchable">
+                                                    <button type="button"
+                                                            class="outline-btn cabinet-chat-contact"
+                                                            data-message-client="{{ user.id }}"
+                                                            data-chat-client-id="{{ user.id }}">
+                                                        <span class="client-avatar"
+                                                              aria-hidden="true">{{ user.name[:1]|upper }}</span>
+                                                        <span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span>
+                                                        <span data-chat-unread hidden></span>
+                                                    </button>
+                                                </div>
+{% else %}<p class="empty-state">Aucun client inscrit.</p>{% endfor %}
+    </div>
+    <p class="filter-empty" data-empty-for="cabinet-chat-clients" hidden>Aucun client correspondant.</p>
+    </aside>
+    <section class="cabinet-chat-conversation"
+             aria-labelledby="cabinet-chat-title">
+        <h4 id="cabinet-chat-title">Sélectionnez un client</h4>
+        <p id="cabinet-chat-summary">Choisissez une conversation pour consulter ses échanges.</p>
+        <button type="button"
+                id="cabinet-chat-older"
+                class="outline-btn"
+                hidden>Charger les messages précédents</button>
+        <div id="cabinet-chat-history"
+             class="chat-history"
+             role="log"
+             aria-live="polite"
+             aria-relevant="additions"
+             tabindex="0"
+             aria-label="Historique de la conversation"></div>
+        <p id="cabinet-chat-empty">Le formulaire classique ci-dessous reste disponible.</p>
+    </section>
+    </div>
+    </article>
+    <div class="section-title">
+        <h2 id="titre-messages">Messagerie</h2>
+        <span class="pill">Échanges clients</span>
+    </div>
+    <div class="two-col cabinet-grid two">
+        <!-- ENVOYER UN MESSAGE -->
+        <article class="panel cabinet-panel">
+            <h3>Écrire à un client</h3>
+            <form id="cabinet-chat-form"
+                  class="stack-form cabinet-form"
+                  method="post"
+                  action="{{ url_for('cabinet_message') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="message-recipient">
+                    Destinataire
+                    <select id="message-recipient" name="user_id" required>
+                        <option value="" selected disabled>Sélectionner un client</option>
                         {% for user in users %}
-                        <option value="{{ user.id }}">{{ user.name }} — {{ user.email }}</option>
+                            <option value="{{ user.id }}">{{ user.name }} — {{ user.email }}</option>
                         {% endfor %}
                     </select>
-                    <button type="button" class="primary" data-client-quick-message {% if not users %}disabled{% endif %}>Préparer un message</button>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Qualité des données</h3>
-                    <div class="metric-row"><span>Comptes clients inscrits</span><strong>{{ users|length }}</strong></div>
-                    <p class="section-help">L'annuaire affiche les noms et e-mails fournis par les comptes existants. Les informations juridiques détaillées et les habilitations seront ajoutées côté serveur.</p>
-                    <ul class="cabinet-checklist"><li>Vérifier l'identité avant de partager des documents</li><li>Utiliser la messagerie du dossier concerné</li><li>Ne pas considérer un compte inscrit comme un dossier validé</li></ul>
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <h3>Annuaire enrichi</h3>
-                <div class="cabinet-list">
-                    {% for user in users %}
-                    <div class="cabinet-record">
-                        <div class="client-identity">
-                            <span class="client-avatar">{{ user.name[:1]|upper }}</span>
-                            <div><strong>{{ user.name }}</strong><small>{{ user.email }}</small></div>
-                        </div>
-                        <button type="button" class="outline-btn" data-message-client="{{ user.id }}">Écrire</button>
+                </label>
+                <label for="cabinet-message-body">
+                    Message
+                    <textarea id="cabinet-message-body"
+                              name="body"
+                              required
+                              minlength="1"
+                              maxlength="2000"
+                              rows="6"
+                              placeholder="Rédigez votre message..."></textarea>
+                    <small data-counter-for="cabinet-message-body" class="char-counter">0 / 2000 caractères</small>
+                </label>
+                <button class="primary" type="submit" {% if not users %}disabled{% endif %}>
+                    Envoyer au client →
+                </button>
+            </form>
+        </article>
+        <!-- HISTORIQUE DES MESSAGES -->
+        <article class="panel cabinet-panel">
+            <h3>Messages récents</h3>
+            {% for msg in messages %}
+                <div class="record cabinet-record">
+                    <div>
+                        <strong>{{ msg.client_name }}</strong>
+                        <small>
+                            {% if msg.author_role == "cabinet" %}
+                                Cabinet
+                            {% else %}
+                                Client
+                            {% endif %}
+                        </small>
+                        <p>{{ msg.body }}</p>
                     </div>
-                    {% else %}
-                    <p class="empty-state">Aucun client inscrit.</p>
-                    {% endfor %}
                 </div>
-            </article>
-
+            {% else %}
+                <p>Aucun message pour le moment.</p>
+            {% endfor %}
+        </article>
+    </div>
+    <div class="cabinet-grid two">
+        <article class="cabinet-panel">
+            <h3>Recherche dans l'historique affiché</h3>
+            <label for="message-search">Rechercher un client ou un contenu</label>
+            <input id="message-search"
+                   class="cabinet-search"
+                   type="search"
+                   data-filter-target="message-detail-list"
+                   placeholder="Nom, contenu, date…">
+            <p class="section-help">La recherche concerne uniquement les 30 derniers messages chargés.</p>
+        </article>
+        <article class="cabinet-panel">
+            <h3>Conseils de confidentialité</h3>
+            <ul class="cabinet-checklist">
+                <li>Vérifier le destinataire avant l'envoi</li>
+                <li>Éviter les données sensibles non nécessaires</li>
+                <li>Utiliser un canal sécurisé pour les pièces confidentielles</li>
+            </ul>
+            <p class="section-help">La messagerie utilise les routes Flask existantes. Elle ne fournit pas de chiffrement de bout en bout ni de rafraîchissement temps réel dans cette version.</p>
+        </article>
+    </div>
+    <article class="cabinet-panel">
+        <div class="panel-head">
+            <h3>Historique consultable</h3>
+            <span class="pill">{{ messages|length }} derniers messages</span>
         </div>
-<div class="cabinet-subsection" id="cabinet-messaging"><div class="cabinet-section-divider"><h2>Messagerie clients</h2><p>Retrouvez les conversations par client.</p></div>
-    <article class="panel cabinet-panel cabinet-chat" id="cabinet-chat" data-cabinet-chat>
-        <header class="panel-head"><h3>Conversations</h3><span id="cabinet-chat-unread" class="pill" aria-live="polite" hidden></span></header>
-        <p id="cabinet-chat-connection" role="status">Messagerie classique disponible.</p>
-        <div id="cabinet-chat-error" role="alert" hidden></div>
-        <button type="button" id="cabinet-chat-retry" class="outline-btn" hidden>Réessayer</button>
-        <div class="cabinet-chat-layout cabinet-grid two">
-            <aside class="cabinet-chat-sidebar" aria-label="Conversations clients">
-                <label for="cabinet-chat-search">Rechercher un client</label>
-                <input id="cabinet-chat-search" type="search" class="cabinet-search" data-filter-target="cabinet-chat-clients" placeholder="Nom ou adresse électronique" autocomplete="off">
-                <div id="cabinet-chat-clients" class="cabinet-list">
-                    {% for user in users %}
-                    <div class="cabinet-record searchable">
-                        <button type="button" class="outline-btn cabinet-chat-contact" data-message-client="{{ user.id }}" data-chat-client-id="{{ user.id }}">
-                            <span class="client-avatar" aria-hidden="true">{{ user.name[:1]|upper }}</span>
-                            <span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span>
-                            <span data-chat-unread hidden></span>
-                        </button>
+        <div id="message-detail-list" class="cabinet-list">
+            {% for msg in messages %}
+                <article class="cabinet-record searchable">
+                    <div>
+                        <strong>{{ msg.client_name }}</strong>
+                        <small>{{ 'Cabinet' if msg.author_role == 'cabinet' else 'Client' }} · {{ msg.created_at }}</small>
+                        <p>{{ msg.body }}</p>
                     </div>
-                    {% else %}<p class="empty-state">Aucun client inscrit.</p>{% endfor %}
-                </div>
-                <p class="filter-empty" data-empty-for="cabinet-chat-clients" hidden>Aucun client correspondant.</p>
-            </aside>
-            <section class="cabinet-chat-conversation" aria-labelledby="cabinet-chat-title">
-                <h4 id="cabinet-chat-title">Sélectionnez un client</h4>
-                <p id="cabinet-chat-summary">Choisissez une conversation pour consulter ses échanges.</p>
-                <button type="button" id="cabinet-chat-older" class="outline-btn" hidden>Charger les messages précédents</button>
-                <div id="cabinet-chat-history" class="chat-history" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Historique de la conversation"></div>
-                <p id="cabinet-chat-empty">Le formulaire classique ci-dessous reste disponible.</p>
-            </section>
+                </article>
+            {% else %}
+                <p class="empty-state">Aucun message disponible.</p>
+            {% endfor %}
         </div>
+        <p class="filter-empty" data-empty-for="message-detail-list" hidden>Aucun résultat.</p>
     </article>
-
-
-            <div class="section-title">
-                <h2 id="titre-messages">Messagerie</h2>
-                <span class="pill">Échanges clients</span>
-            </div>
-
-            <div class="two-col cabinet-grid two">
-
-                <!-- ENVOYER UN MESSAGE -->
-                <article class="panel cabinet-panel">
-
-                    <h3>Écrire à un client</h3>
-
-                    <form
-                        id="cabinet-chat-form"
-                        class="stack-form cabinet-form"
-                        method="post"
-                        action="{{ url_for('cabinet_message') }}"
-                    >
-
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
-
-                        <label for="message-recipient">
-                            Destinataire
-
-                            <select
-                                id="message-recipient"
-                                name="user_id"
-                                required
-                            >
-                                <option value="" selected disabled>
-                                    Sélectionner un client
-                                </option>
-
-                                {% for user in users %}
-
-                                    <option value="{{ user.id }}">
-                                        {{ user.name }} — {{ user.email }}
-                                    </option>
-
-                                {% endfor %}
-                            </select>
-                        </label>
-
-                        <label for="cabinet-message-body">
-                            Message
-
-                            <textarea
-                                id="cabinet-message-body"
-                                name="body"
-                                required
-                                minlength="1"
-                                maxlength="2000"
-                                rows="6"
-                                placeholder="Rédigez votre message..."
-                            ></textarea>
-                            <small data-counter-for="cabinet-message-body" class="char-counter">0 / 2000 caractères</small>
-                        </label>
-
-                        <button
-                            class="primary"
-                            type="submit"
-                            {% if not users %}disabled{% endif %}
-                        >
-                            Envoyer au client →
-                        </button>
-
-                    </form>
-
-                </article>
-
-                <!-- HISTORIQUE DES MESSAGES -->
-                <article class="panel cabinet-panel">
-
-                    <h3>Messages récents</h3>
-
-                    {% for msg in messages %}
-
-                        <div class="record cabinet-record">
-
-                            <div>
-                                <strong>{{ msg.client_name }}</strong>
-
-                                <small>
-                                    {% if msg.author_role == 'cabinet' %}
-                                        Cabinet
-                                    {% else %}
-                                        Client
-                                    {% endif %}
-                                </small>
-
-                                <p>{{ msg.body }}</p>
-                            </div>
-
-                        </div>
-
-                    {% else %}
-
-                        <p>Aucun message pour le moment.</p>
-
-                    {% endfor %}
-
-                </article>
-
-            </div>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <h3>Recherche dans l'historique affiché</h3>
-                    <label for="message-search">Rechercher un client ou un contenu</label>
-                    <input id="message-search" class="cabinet-search" type="search" data-filter-target="message-detail-list" placeholder="Nom, contenu, date…">
-                    <p class="section-help">La recherche concerne uniquement les 30 derniers messages chargés.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Conseils de confidentialité</h3>
-                    <ul class="cabinet-checklist"><li>Vérifier le destinataire avant l'envoi</li><li>Éviter les données sensibles non nécessaires</li><li>Utiliser un canal sécurisé pour les pièces confidentielles</li></ul>
-                    <p class="section-help">La messagerie utilise les routes Flask existantes. Elle ne fournit pas de chiffrement de bout en bout ni de rafraîchissement temps réel dans cette version.</p>
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <div class="panel-head"><h3>Historique consultable</h3><span class="pill">{{ messages|length }} derniers messages</span></div>
-                <div id="message-detail-list" class="cabinet-list">
-                    {% for msg in messages %}
-                    <article class="cabinet-record searchable">
-                        <div>
-                            <strong>{{ msg.client_name }}</strong>
-                            <small>{{ 'Cabinet' if msg.author_role == 'cabinet' else 'Client' }} · {{ msg.created_at }}</small>
-                            <p>{{ msg.body }}</p>
-                        </div>
-                    </article>
-                    {% else %}
-                    <p class="empty-state">Aucun message disponible.</p>
-                    {% endfor %}
-                </div>
-                <p class="filter-empty" data-empty-for="message-detail-list" hidden>Aucun résultat.</p>
+    </div>
+    <div class="cabinet-detail-section">
+        <h2>Organisation du cabinet</h2>
+        <p>Une vue de travail pour coordonner les demandes, sans attribuer de droits qui ne sont pas encore implémentés.</p>
+        <div class="expert-quick-grid">
+            <article class="expert-card">
+                <h3>Accueil des demandes</h3>
+                <p>Identifier le client, qualifier le besoin, préciser la période et déterminer les documents nécessaires.</p>
+            </article><article class="expert-card">
+                <h3>Suivi des échanges</h3>
+                <p>Retrouver les messages récents, vérifier le destinataire et noter les suites à donner dans les tâches.</p>
+            </article><article class="expert-card">
+                <h3>Contrôle interne</h3>
+                <p>Faire valider les éléments sensibles et éviter les transmissions hors des canaux autorisés.</p>
             </article>
-
         </div>
-
-<div class="cabinet-detail-section"><h2>Organisation du cabinet</h2><p>Une vue de travail pour coordonner les demandes, sans attribuer de droits qui ne sont pas encore implémentés.</p>
-<div class="expert-quick-grid"><article class="expert-card"><h3>Accueil des demandes</h3><p>Identifier le client, qualifier le besoin, préciser la période et déterminer les documents nécessaires.</p></article><article class="expert-card"><h3>Suivi des échanges</h3><p>Retrouver les messages récents, vérifier le destinataire et noter les suites à donner dans les tâches.</p></article><article class="expert-card"><h3>Contrôle interne</h3><p>Faire valider les éléments sensibles et éviter les transmissions hors des canaux autorisés.</p></article></div>
-<div class="expert-two"><article class="expert-card"><h3>Checklist d'ouverture d'un dossier</h3><ul class="cabinet-checklist"><li>Vérifier l'identité et les coordonnées du client</li><li>Recueillir les besoins et la période comptable</li><li>Identifier les pièces et autorisations nécessaires</li><li>Définir le responsable de traitement</li></ul></article><article class="expert-card"><h3>Checklist de suivi</h3><ul class="cabinet-checklist"><li>Consulter les tâches non terminées</li><li>Contrôler les documents référencés</li><li>Répondre aux demandes clients en attente</li><li>Préparer les points à faire valider</li></ul></article></div></div>
-<div class="cabinet-subsection"><div class="cabinet-section-divider"><h2>Organisation de l'équipe</h2><p>Rôles et habilitations à mettre en œuvre côté serveur.</p></div>
-
-            <div class="section-title">
-                <h2 id="titre-equipe">Équipe</h2>
-                <span class="pill">Collaborateurs</span>
-            </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Gestion de l'équipe</h3>
-
-                <p>
-                    La gestion des collaborateurs,
-                    des rôles et des autorisations
-                    sera développée ultérieurement.
-                </p>
-
-                <p>
-                    L'accès cabinet actuel est limité
-                    à un compte interne configuré
-                    dans l'environnement.
-                </p>
-
-                <span class="status">
-                    Module en préparation
-                </span>
-
+        <div class="expert-two">
+            <article class="expert-card">
+                <h3>Checklist d'ouverture d'un dossier</h3>
+                <ul class="cabinet-checklist">
+                    <li>Vérifier l'identité et les coordonnées du client</li>
+                    <li>Recueillir les besoins et la période comptable</li>
+                    <li>Identifier les pièces et autorisations nécessaires</li>
+                    <li>Définir le responsable de traitement</li>
+                </ul>
+            </article><article class="expert-card">
+                <h3>Checklist de suivi</h3>
+                <ul class="cabinet-checklist">
+                    <li>Consulter les tâches non terminées</li>
+                    <li>Contrôler les documents référencés</li>
+                    <li>Répondre aux demandes clients en attente</li>
+                    <li>Préparer les points à faire valider</li>
+                </ul>
             </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <h3>Session actuellement ouverte</h3>
-                    <div class="cabinet-record">
-                        <div class="client-identity">
-                            <span class="client-avatar">{{ session.get('name', 'D')[:1]|upper }}</span>
-                            <div><strong>{{ session.get('name', 'Cabinet DATENSIS') }}</strong><small>Rôle : {{ session.get('role', 'inconnu') }}</small></div>
-                        </div>
-                        <span class="status">Session active</span>
-                    </div>
-                    <p class="section-help">Cette information provient de la session Flask. Elle ne constitue pas un annuaire des collaborateurs.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Organisation cible</h3>
-                    <ul class="cabinet-checklist">
-                        <li>Administrateur : configuration et habilitations</li>
-                        <li>Responsable de dossier : supervision des missions</li>
-                        <li>Collaborateur : traitement des dossiers attribués</li>
-                        <li>Consultation : accès limité aux informations autorisées</li>
-                    </ul>
-                    <p class="section-help">Ces rôles sont des propositions fonctionnelles et ne sont pas encore des autorisations appliquées par Flask.</p>
-                </article>
-            </div>
+        </div>
+    </div>
+    <div class="cabinet-subsection">
+        <div class="cabinet-section-divider">
+            <h2>Organisation de l'équipe</h2>
+            <p>Rôles et habilitations à mettre en œuvre côté serveur.</p>
+        </div>
+        <div class="section-title">
+            <h2 id="titre-equipe">Équipe</h2>
+            <span class="pill">Collaborateurs</span>
+        </div>
+        <article class="panel cabinet-panel">
+            <h3>Gestion de l'équipe</h3>
+            <p>
+                La gestion des collaborateurs,
+                des rôles et des autorisations
+                sera développée ultérieurement.
+            </p>
+            <p>
+                L'accès cabinet actuel est limité
+                à un compte interne configuré
+                dans l'environnement.
+            </p>
+            <span class="status">Module en préparation</span>
+        </article>
+        <div class="cabinet-grid two">
             <article class="cabinet-panel">
-                <h3>Étapes nécessaires avant l'activation</h3>
-                <div class="cabinet-grid three">
-                    <div class="cabinet-feature"><strong>1. Comptes</strong><p>Créer une table collaborateurs avec identifiants uniques et mots de passe hashés.</p></div>
-                    <div class="cabinet-feature"><strong>2. Permissions</strong><p>Contrôler chaque route et chaque dossier par rôle et affectation.</p></div>
-                    <div class="cabinet-feature"><strong>3. Traçabilité</strong><p>Journaliser les actions sensibles et prévoir la révocation d'accès.</p></div>
+                <h3>Session actuellement ouverte</h3>
+                <div class="cabinet-record">
+                    <div class="client-identity">
+                        <span class="client-avatar">{{ session.get('name', 'D')[:1]|upper }}</span>
+                        <div><strong>{{ session.get('name', 'Cabinet DATENSIS') }}</strong><small>Rôle : {{ session.get('role', 'inconnu') }}</small></div>
+                    </div>
+                    <span class="status">Session active</span>
                 </div>
+                <p class="section-help">Cette information provient de la session Flask. Elle ne constitue pas un annuaire des collaborateurs.</p>
             </article>
-
-        </div><div class="cabinet-detail-section"><h2>Organisation opérationnelle du cabinet</h2><p>Cette vue rassemble les informations disponibles et les procédures internes à préparer. Les rôles décrits ne constituent pas encore des permissions appliquées par le serveur.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Accueil des nouveaux clients</h3><ol class="cabinet-steps"><li>Vérifier les coordonnées et la demande.</li><li>Identifier les pièces nécessaires.</li><li>Définir un interlocuteur responsable.</li><li>Préparer les accès autorisés.</li><li>Organiser le premier échange.</li></ol></article><article class="expert-card"><h3>Répartition du travail</h3><ol class="cabinet-steps"><li>Recenser les tâches ouvertes.</li><li>Identifier les urgences.</li><li>Préparer les affectations.</li><li>Suivre les points bloquants.</li><li>Contrôler les travaux terminés.</li></ol></article><article class="expert-card"><h3>Qualité et confidentialité</h3><ol class="cabinet-steps"><li>Limiter les accès au strict nécessaire.</li><li>Vérifier le destinataire des messages.</li><li>Éviter les copies non maîtrisées.</li><li>Conserver une trace des validations.</li><li>Prévoir la révocation des accès.</li></ol></article></div></div><div class="cabinet-detail-section"><h2>Répertoire de contacts et communication</h2><p>La sélection d'un client ouvre le formulaire de messagerie déjà présent dans cette page.</p><div class="expert-two"><article class="expert-card"><h3>Accès direct aux clients</h3><div class="expert-scroll-list">{% for user in users %}<div class="expert-metric"><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span><button type="button" class="outline-btn" data-message-client="{{ user.id }}">Écrire</button></div>{% else %}<p>Aucun client inscrit.</p>{% endfor %}</div></article><article class="expert-card"><h3>Préparer un échange</h3><ul class="cabinet-checklist"><li>Identifier la demande et le client</li><li>Vérifier l'objet et la confidentialité</li><li>Préciser les informations attendues</li><li>Définir la prochaine action</li><li>Éviter toute donnée inutile</li></ul><p>Les messages envoyés sont enregistrés via le formulaire Flask existant.</p></article></div></div></section>
-<section class="tab-panel" id="pilotage" data-panel="pilotage" hidden>
-
-            <div class="section-title">
-                <h2 id="titre-pilotage">Pilotage</h2>
-                <span class="pill">Analyse de l'activité</span>
+            <article class="cabinet-panel">
+                <h3>Organisation cible</h3>
+                <ul class="cabinet-checklist">
+                    <li>Administrateur : configuration et habilitations</li>
+                    <li>Responsable de dossier : supervision des missions</li>
+                    <li>Collaborateur : traitement des dossiers attribués</li>
+                    <li>Consultation : accès limité aux informations autorisées</li>
+                </ul>
+                <p class="section-help">Ces rôles sont des propositions fonctionnelles et ne sont pas encore des autorisations appliquées par Flask.</p>
+            </article>
+        </div>
+        <article class="cabinet-panel">
+            <h3>Étapes nécessaires avant l'activation</h3>
+            <div class="cabinet-grid three">
+                <div class="cabinet-feature">
+                    <strong>1. Comptes</strong>
+                    <p>Créer une table collaborateurs avec identifiants uniques et mots de passe hashés.</p>
+                </div>
+                <div class="cabinet-feature">
+                    <strong>2. Permissions</strong>
+                    <p>Contrôler chaque route et chaque dossier par rôle et affectation.</p>
+                </div>
+                <div class="cabinet-feature">
+                    <strong>3. Traçabilité</strong>
+                    <p>Journaliser les actions sensibles et prévoir la révocation d'accès.</p>
+                </div>
             </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Suivi de performance</h3>
-
-                <p>
-                    Les statistiques de missions,
-                    le temps de travail et la charge
-                    des collaborateurs seront connectés
-                    aux futures données métier.
-                </p>
-
-                <span class="status">
-                    Module en préparation
-                </span>
-
+        </article>
+    </div><div class="cabinet-detail-section"><h2>Organisation opérationnelle du cabinet</h2><p>Cette vue rassemble les informations disponibles et les procédures internes à préparer. Les rôles décrits ne constituent pas encore des permissions appliquées par le serveur.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Accueil des nouveaux clients</h3><ol class="cabinet-steps"><li>Vérifier les coordonnées et la demande.</li><li>Identifier les pièces nécessaires.</li><li>Définir un interlocuteur responsable.</li><li>Préparer les accès autorisés.</li><li>Organiser le premier échange.</li></ol></article><article class="expert-card"><h3>Répartition du travail</h3><ol class="cabinet-steps"><li>Recenser les tâches ouvertes.</li><li>Identifier les urgences.</li><li>Préparer les affectations.</li><li>Suivre les points bloquants.</li><li>Contrôler les travaux terminés.</li></ol></article><article class="expert-card"><h3>Qualité et confidentialité</h3><ol class="cabinet-steps"><li>Limiter les accès au strict nécessaire.</li><li>Vérifier le destinataire des messages.</li><li>Éviter les copies non maîtrisées.</li><li>Conserver une trace des validations.</li><li>Prévoir la révocation des accès.</li></ol></article></div></div><div class="cabinet-detail-section"><h2>Répertoire de contacts et communication</h2><p>La sélection d'un client ouvre le formulaire de messagerie déjà présent dans cette page.</p><div class="expert-two"><article class="expert-card"><h3>Accès direct aux clients</h3><div class="expert-scroll-list">{% for user in users %}<div class="expert-metric"><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span><button type="button" class="outline-btn" data-message-client="{{ user.id }}">Écrire</button></div>{% else %}<p>Aucun client inscrit.</p>{% endfor %}</div></article><article class="expert-card"><h3>Préparer un échange</h3><ul class="cabinet-checklist"><li>Identifier la demande et le client</li><li>Vérifier l'objet et la confidentialité</li><li>Préciser les informations attendues</li><li>Définir la prochaine action</li><li>Éviter toute donnée inutile</li></ul><p>Les messages envoyés sont enregistrés via le formulaire Flask existant.</p></article></div></div></section>
+    <section class="tab-panel" id="pilotage" data-panel="pilotage" hidden>
+        <div class="section-title">
+            <h2 id="titre-pilotage">Pilotage</h2>
+            <span class="pill">Analyse de l'activité</span>
+        </div>
+        <article class="panel cabinet-panel">
+            <h3>Suivi de performance</h3>
+            <p>
+                Les statistiques de missions,
+                le temps de travail et la charge
+                des collaborateurs seront connectés
+                aux futures données métier.
+            </p>
+            <span class="status">Module en préparation</span>
+        </article>
+        <div class="cabinet-grid two">
+            <article class="cabinet-panel">
+                <div class="panel-head">
+                    <h3>Performance opérationnelle</h3>
+                    <span class="pill">Données disponibles</span>
+                </div>
+                <div class="metric-row"><span>Clients inscrits</span><strong>{{ users|length }}</strong></div>
+                <div class="metric-row"><span>Tâches créées</span><strong>{{ tasks|length }}</strong></div>
+                <div class="metric-row"><span>Tâches clôturées</span><strong>{{ done_tasks|length }}</strong></div>
+                <div class="metric-row"><span>Messages récents affichés</span><strong>{{ messages|length }}</strong></div>
+                <div class="metric-row"><span>Documents récents affichés</span><strong>{{ docs|length }}</strong></div>
+                <p class="section-help">Messages limités aux 30 derniers et documents limités aux 20 derniers par la route Flask actuelle.</p>
             </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <div class="panel-head"><h3>Performance opérationnelle</h3><span class="pill">Données disponibles</span></div>
-                    <div class="metric-row"><span>Clients inscrits</span><strong>{{ users|length }}</strong></div>
-                    <div class="metric-row"><span>Tâches créées</span><strong>{{ tasks|length }}</strong></div>
-                    <div class="metric-row"><span>Tâches clôturées</span><strong>{{ done_tasks|length }}</strong></div>
-                    <div class="metric-row"><span>Messages récents affichés</span><strong>{{ messages|length }}</strong></div>
-                    <div class="metric-row"><span>Documents récents affichés</span><strong>{{ docs|length }}</strong></div>
-                    <p class="section-help">Messages limités aux 30 derniers et documents limités aux 20 derniers par la route Flask actuelle.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Répartition des priorités</h3>
-                    {% for priority in ['Normale', 'Haute', 'Urgente'] %}
+            <article class="cabinet-panel">
+                <h3>Répartition des priorités</h3>
+                {% for priority in ['Normale', 'Haute', 'Urgente'] %}
                     {% set count = tasks|selectattr('priority', 'equalto', priority)|list|length %}
                     <div class="metric-row"><span>{{ priority }}</span><strong>{{ count }}</strong></div>
-                    <div class="progress-line"><div data-progress="{{ (count * 100 / tasks|length)|round|int if tasks|length else 0 }}"></div></div>
-                    {% endfor %}
-                    <p class="section-help">Les pourcentages correspondent aux tâches enregistrées, pas au temps de travail.</p>
-                </article>
-            </div>
-            <article class="cabinet-panel">
-                <h3>Indicateurs métier à connecter ultérieurement</h3>
-                <div class="cabinet-grid three">
-                    <div class="cabinet-feature"><strong>Temps de mission</strong><p>Pointage par collaborateur, dossier et mission.</p><span class="status">Backend requis</span></div>
-                    <div class="cabinet-feature"><strong>Charge de travail</strong><p>Planification des capacités et affectations.</p><span class="status">Backend requis</span></div>
-                    <div class="cabinet-feature"><strong>Délais de réponse</strong><p>Mesure du temps de traitement des demandes.</p><span class="status">Backend requis</span></div>
+                    <div class="progress-line">
+                        <div data-progress="{{ (count * 100 / tasks|length)|round|int if tasks|length else 0 }}"></div>
+                    </div>
+                {% endfor %}
+                <p class="section-help">Les pourcentages correspondent aux tâches enregistrées, pas au temps de travail.</p>
+            </article>
+        </div>
+        <article class="cabinet-panel">
+            <h3>Indicateurs métier à connecter ultérieurement</h3>
+            <div class="cabinet-grid three">
+                <div class="cabinet-feature">
+                    <strong>Temps de mission</strong>
+                    <p>Pointage par collaborateur, dossier et mission.</p>
+                    <span class="status">Backend requis</span>
                 </div>
-            </article>
-
-        <div class="cabinet-detail-section"><h2>Tableau de lecture des indicateurs</h2><p>Les chiffres ci-dessous proviennent des listes chargées par Flask. Ils ne mesurent ni les heures ni les délais contractuels.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Taux de clôture</h3><div class="expert-big">{{ completion }} %</div><div class="expert-progress"><div data-progress="{{ completion }}"></div></div><p>{{ done_tasks|length }} tâches terminées sur {{ tasks|length }}.</p></article><article class="expert-card"><h3>Priorités urgentes ouvertes</h3><div class="expert-big">{{ high_tasks|length }}</div><p>Nombre de tâches ouvertes marquées « Urgente ».</p></article><article class="expert-card"><h3>Portefeuille visible</h3><div class="expert-big">{{ users|length }}</div><p>Comptes clients enregistrés dans la base.</p></article></div></div><div class="cabinet-detail-section"><h2>Lecture et décisions</h2><div class="expert-two"><article class="expert-card"><h3>Revue hebdomadaire</h3><ol class="cabinet-steps"><li>Examiner les tâches urgentes.</li><li>Identifier les blocages.</li><li>Vérifier les documents reçus.</li><li>Préparer les relances clients.</li><li>Contrôler les clôtures de tâches.</li></ol></article><article class="expert-card"><h3>Indicateurs futurs</h3><ul class="cabinet-checklist"><li>Temps passé par mission</li><li>Échéances réelles et retards</li><li>Charge par collaborateur</li><li>Délais de réponse</li><li>Historique des changements</li></ul><span class="status">Nécessite un backend dédié</span></article></div></div></section>
-<section class="tab-panel" id="theme" data-panel="theme" hidden><div class="section-title"><h2>Thème</h2><span class="pill">Préférences d'affichage</span></div><p class="cabinet-intro">Personnalisez l'interface du cabinet. Les préférences restent dans ce navigateur et n'affectent pas les données.</p>
-<div class="cabinet-grid two"><article class="cabinet-panel"><h3>Apparence</h3><label class="setting-line"><span>Mode compact</span><input type="checkbox" data-compact-toggle></label><label class="setting-line"><span>Réduire les animations</span><input type="checkbox" data-motion-toggle></label><label class="setting-line"><span>Contraste renforcé</span><input type="checkbox" data-contrast-toggle></label><p class="section-help">Le thème sombre DATENSIS reste le thème principal.</p></article><article class="cabinet-panel"><h3>Palette DATENSIS Expert</h3><div class="cabinet-palette"><span style="--swatch:#0b101b">Bleu nuit</span><span style="--swatch:#151d2e">Panneaux</span><span style="--swatch:#12b8ad">Turquoise</span><span style="--swatch:#3b82f6">Graphiques</span><span style="--swatch:#ef4444">Alertes</span></div><p class="section-help">Les textes sont clairs pour rester lisibles sur fond sombre.</p></article></div><div class="cabinet-detail-section"><h2>Accessibilité et confort</h2><div class="expert-two"><article class="expert-card"><h3>Lecture sur écran</h3><p>Activez le contraste renforcé pour éclaircir les textes secondaires. Le mode compact réduit les espacements pour afficher davantage de données.</p></article><article class="expert-card"><h3>Animations</h3><p>Réduisez les animations pour limiter les mouvements et rendre les transitions plus discrètes. Ces préférences sont locales au navigateur.</p></article></div></div><div class="cabinet-detail-section"><h2>Accessibilité et confort de lecture</h2><p>Réglez l'interface sans modifier les données métier. Les choix sont conservés uniquement dans ce navigateur.</p><div class="expert-quick-grid"><article class="expert-card"><h3>Texte et lisibilité</h3><label class="setting-line"><span>Texte agrandi</span><input type="checkbox" data-extra-toggle="large-text"></label><label class="setting-line"><span>Espacement renforcé</span><input type="checkbox" data-extra-toggle="roomy"></label></article><article class="expert-card"><h3>Navigation</h3><label class="setting-line"><span>Repères de focus renforcés</span><input type="checkbox" data-extra-toggle="focus"></label><p>La navigation reste utilisable au clavier.</p></article><article class="expert-card"><h3>Remise à zéro</h3><p>Réinitialiser les préférences d'affichage enregistrées dans ce navigateur.</p><button type="button" class="outline-btn" data-reset-theme>Réinitialiser les préférences</button></article></div></div><div class="cabinet-detail-section"><h2>Aperçu du thème</h2><article class="expert-card"><h3>Exemple de panneau</h3><p>Le texte principal reste blanc sur fond sombre. Les informations secondaires sont claires, les alertes restent rouges et les actions sont identifiables.</p><div class="expert-action-row"><button type="button" class="primary">Action principale</button><button type="button" class="outline-btn">Action secondaire</button><span class="status">Information</span></div></article></div></section>
-<section class="tab-panel" id="aide" data-panel="aide" hidden><div class="section-title"><h2>Aide</h2><span class="pill">Centre d'assistance</span></div>
-<div class="expert-section-hero"><div><span class="expert-eyebrow">CENTRE D'ASSISTANCE</span><h3>Comment pouvons-nous vous aider ?</h3><p>Recherchez une réponse, consultez les procédures et vérifiez les bonnes pratiques de sécurité.</p></div><span class="expert-hero-count">Documentation cabinet</span></div>
-<div class="expert-toolbar"><label for="expert-help-search">Rechercher dans l'aide</label><input id="expert-help-search" type="search" placeholder="Tâches, clients, documents, accès…" data-expert-filter="expert-faq-list"></div>
-<div class="expert-two"><article class="expert-card"><h3>Accès rapides</h3><div class="expert-help-actions"><button type="button" class="expert-quick-action" data-go-tab="taches"><strong>Gérer une tâche</strong><span>Création, priorité et clôture</span></button><button type="button" class="expert-quick-action" data-go-tab="parcours"><strong>Suivre un parcours</strong><span>Procédures comptables guidées</span></button><button type="button" class="expert-quick-action" data-go-tab="mon-cabinet"><strong>Contacter un client</strong><span>Annuaire et messagerie interne</span></button></div></article><article class="expert-card"><h3>Avant de contacter le support</h3><ul class="cabinet-checklist"><li>Vérifier que votre session est toujours active</li><li>Actualiser la page si les données semblent anciennes</li><li>Relever l'heure et le message d'erreur affiché</li><li>Ne jamais transmettre de mot de passe ou de données clients dans une capture</li></ul><p class="section-help">Aucun formulaire de ticket de support n'est connecté dans cette version.</p></article></div>
-<div class="expert-card"><div class="expert-card-heading"><h3>Questions fréquentes</h3><span class="pill">Réponses pratiques</span></div><div id="expert-faq-list" class="expert-faq-list">
-{% for question,answer in [
- ('Comment créer une tâche ?','Dans Mes tâches, remplissez le formulaire de création, choisissez la priorité et enregistrez.'),
- ('Comment terminer une tâche ?','Dans Mes tâches, cliquez sur Terminer. La modification est envoyée à Flask et enregistrée en base.'),
- ('Comment suivre un parcours ?','Dans Mes parcours, cochez les étapes du guide. Votre progression est locale au navigateur et ne valide pas une mission.'),
- ('Comment retrouver un client ?','Dans Mes dossiers ou Mon cabinet, utilisez la recherche par nom ou adresse électronique.'),
- ('Comment envoyer un message ?','Dans Mon cabinet, choisissez un client, saisissez votre message et utilisez le formulaire prévu.'),
- ('Comment retrouver un document ?','Dans Mes dossiers, recherchez une référence documentaire. Les fichiers eux-mêmes ne sont pas encore téléversés.'),
- ('Pourquoi les heures ne sont-elles pas affichées ?','Le suivi du temps de mission exige un module de pointage qui n’est pas encore connecté.'),
- ('Comment protéger les informations clients ?','Vérifiez le destinataire, limitez les informations partagées et déconnectez-vous sur un poste partagé.'),
- ('Comment signaler un problème ?','Contactez votre administrateur interne par le canal habituel en indiquant la page, l’heure et le message d’erreur, sans divulguer de données sensibles.')
-] %}<details class="expert-faq-item searchable"><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
-</div><p class="expert-empty" data-expert-empty="expert-faq-list" hidden>Aucune réponse ne correspond à cette recherche.</p></div>
-
-
-<div class="cabinet-detail-section"><h2>Guide d'utilisation</h2><div class="expert-two"><article class="expert-card"><h3>Premiers pas</h3><ol class="cabinet-steps"><li>Ouvrir « Mes tâches » pour consulter les priorités</li><li>Créer une tâche en indiquant son intitulé et sa priorité</li><li>Accéder à « Mes dossiers » pour retrouver un client</li><li>Utiliser « Mon cabinet » pour lui envoyer un message</li><li>Consulter « Mes parcours » pour suivre une procédure</li></ol></article><article class="expert-card"><h3>En cas de difficulté</h3><ol class="cabinet-steps"><li>Vérifier l'URL et la connexion</li><li>Actualiser la page avec Ctrl + F5</li><li>Vérifier si la session est expirée</li><li>Relever le message d'erreur sans exposer de données client</li><li>Contacter le référent technique interne</li></ol></article></div>
-<article class="expert-card"><h3>Fonctions disponibles et limites</h3><p>Les tâches, l'annuaire, les références documentaires et la messagerie utilisent les données Flask disponibles. Le pointage des heures, les échéances persistantes, les permissions par dossier et le support par ticket nécessitent un développement serveur complémentaire.</p></article></div>
-<div class="cabinet-subsection"><div class="cabinet-section-divider"><h2>Sécurité et paramètres</h2><p>Informations sur la session et contrôles à prévoir avant la mise en production.</p></div>
-
-            <div class="section-title">
-                <h2 id="titre-parametres">Paramètres</h2>
-                <span class="pill">Administration du compte</span>
+                <div class="cabinet-feature">
+                    <strong>Charge de travail</strong>
+                    <p>Planification des capacités et affectations.</p>
+                    <span class="status">Backend requis</span>
+                </div>
+                <div class="cabinet-feature">
+                    <strong>Délais de réponse</strong>
+                    <p>Mesure du temps de traitement des demandes.</p>
+                    <span class="status">Backend requis</span>
+                </div>
             </div>
-
-            <article class="panel cabinet-panel">
-
-                <h3>Configuration du compte cabinet</h3>
-
-                <p>
-                    La gestion du compte interne,
-                    les préférences d'affichage
-                    et l'audit des actions seront
-                    développés avant la mise en production.
-                </p>
-
-                <span class="status">
-                    Module en préparation
-                </span>
-
-            </article>
-
-
-            <div class="cabinet-grid two">
-                <article class="cabinet-panel">
-                    <h3>Préférences d'affichage</h3>
-                    <p class="section-help">Ces préférences sont enregistrées uniquement dans le navigateur utilisé.</p>
-                    <label class="setting-line"><span>Mode compact</span><input type="checkbox" data-compact-toggle-old></label>
-                    <label class="setting-line"><span>Réduire les animations</span><input type="checkbox" data-motion-toggle-old></label>
-                    <p class="section-help">Les préférences visuelles ne modifient ni les droits ni les données du compte.</p>
-                </article>
-                <article class="cabinet-panel">
-                    <h3>Sécurité de la session</h3>
-                    <div class="metric-row"><span>Type de session</span><strong>{{ session.get('role', 'inconnu') }}</strong></div>
-                    <p>Les actions du cabinet utilisent les contrôles d'accès et les jetons CSRF configurés dans Flask.</p>
-                    <p class="section-help">La modification du mot de passe administrateur, la double authentification et le journal d'audit nécessitent des routes supplémentaires.</p>
-                    <form method="post" action="{{ url_for('logout') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="outline-btn">Fermer la session</button>
-                    </form>
+        </article>
+        <div class="cabinet-detail-section">
+            <h2>Tableau de lecture des indicateurs</h2>
+            <p>Les chiffres ci-dessous proviennent des listes chargées par Flask. Ils ne mesurent ni les heures ni les délais contractuels.</p>
+            <div class="expert-quick-grid">
+                <article class="expert-card">
+                    <h3>Taux de clôture</h3>
+                    <div class="expert-big">{{ completion }} %</div>
+                    <div class="expert-progress">
+                        <div data-progress="{{ completion }}"></div>
+                    </div>
+                    <p>{{ done_tasks|length }} tâches terminées sur {{ tasks|length }}.</p>
+                </article><article class="expert-card">
+                    <h3>Priorités urgentes ouvertes</h3>
+                    <div class="expert-big">{{ high_tasks|length }}</div>
+                    <p>Nombre de tâches ouvertes marquées « Urgente ».</p>
+                </article><article class="expert-card">
+                    <h3>Portefeuille visible</h3>
+                    <div class="expert-big">{{ users|length }}</div>
+                    <p>Comptes clients enregistrés dans la base.</p>
                 </article>
             </div>
+        </div>
+        <div class="cabinet-detail-section">
+            <h2>Lecture et décisions</h2>
+            <div class="expert-two">
+                <article class="expert-card">
+                    <h3>Revue hebdomadaire</h3>
+                    <ol class="cabinet-steps">
+                        <li>Examiner les tâches urgentes.</li>
+                        <li>Identifier les blocages.</li>
+                        <li>Vérifier les documents reçus.</li>
+                        <li>Préparer les relances clients.</li>
+                        <li>Contrôler les clôtures de tâches.</li>
+                    </ol>
+                </article><article class="expert-card">
+                    <h3>Indicateurs futurs</h3>
+                    <ul class="cabinet-checklist">
+                        <li>Temps passé par mission</li>
+                        <li>Échéances réelles et retards</li>
+                        <li>Charge par collaborateur</li>
+                        <li>Délais de réponse</li>
+                        <li>Historique des changements</li>
+                    </ul>
+                    <span class="status">Nécessite un backend dédié</span></article>
+            </div>
+        </div>
+    </section>
+    <section class="tab-panel" id="theme" data-panel="theme" hidden>
+        <div class="section-title">
+            <h2>Thème</h2>
+            <span class="pill">Préférences d'affichage</span>
+        </div>
+        <p class="cabinet-intro">Personnalisez l'interface du cabinet. Les préférences restent dans ce navigateur et n'affectent pas les données.</p>
+        <div class="cabinet-grid two">
             <article class="cabinet-panel">
-                <h3>Préparation à la mise en production</h3>
-                <ul class="cabinet-checklist">
-                    <li>Configurer HTTPS et les cookies sécurisés</li>
-                    <li>Limiter les tentatives de connexion</li>
-                    <li>Tester la restauration des sauvegardes SQLite</li>
-                    <li>Définir les habilitations par dossier et collaborateur</li>
-                    <li>Valider la politique de conservation et les obligations RGPD</li>
-                </ul>
-                <span class="status">Contrôles à effectuer</span>
-            </article>
-
-        </div><div class="cabinet-detail-section"><h2>Guides pratiques par rubrique</h2><p>Consultez les étapes d'utilisation des fonctionnalités disponibles.</p><div class="expert-quick-grid">{% for name,desc,steps in [('Mes tâches','Créer et clôturer une tâche','Ouvrir Mes tâches|Saisir un intitulé|Choisir la priorité|Enregistrer|Utiliser Terminer après contrôle'),('Mes parcours','Suivre un guide métier','Choisir un parcours|Lire les étapes|Cocher les étapes effectuées|Contrôler la progression|Réinitialiser si nécessaire'),('Mes dossiers','Retrouver un compte client','Ouvrir Mes dossiers|Saisir un nom dans la recherche|Vérifier les coordonnées|Consulter les références|Contacter le client si nécessaire'),('Mon cabinet','Envoyer un message','Ouvrir Mon cabinet|Sélectionner le destinataire|Rédiger le message|Vérifier le contenu|Envoyer depuis le formulaire Flask'),('Pilotage','Lire les indicateurs','Consulter les chiffres|Distinguer tâches et missions|Vérifier les priorités|Analyser les tâches clôturées|Préparer les actions à mener'),('Thème','Personnaliser l’affichage','Ouvrir Thème|Activer le contraste si nécessaire|Choisir le mode compact|Réduire les animations|Réinitialiser si besoin')] %}<article class="expert-card"><h3>{{ name }}</h3><p>{{ desc }}</p><ol class="cabinet-steps">{% for step in steps.split('|') %}<li>{{ step }}</li>{% endfor %}</ol></article>{% endfor %}</div></div><div class="cabinet-detail-section"><h2>Diagnostic et dépannage</h2><div class="expert-two"><article class="expert-card"><h3>Si une page reste vide</h3><ol class="cabinet-steps"><li>Actualiser avec Ctrl + F5.</li><li>Vérifier que la session cabinet est active.</li><li>Contrôler la console F12 du navigateur.</li><li>Vérifier les réponses des fichiers CSS et JS.</li><li>Relever le message du terminal Flask.</li></ol></article><article class="expert-card"><h3>Sécurité et confidentialité</h3><ul class="cabinet-checklist"><li>Ne pas partager les identifiants.</li><li>Vérifier les destinataires.</li><li>Ne pas inclure de données clients dans les captures.</li><li>Se déconnecter d'un poste partagé.</li><li>Signaler toute anomalie au responsable.</li></ul></article></div></div></section></main></div><script defer src="{{ url_for('static', filename='js/app.js', v='cabinet-20261109-final3') }}"></script>{% endblock %}
+                <h3>Apparence</h3>
+                <label class="setting-line">
+                    <span>Mode compact</span><input type="checkbox" data-compact-toggle></label><label class="setting-line"><span>Réduire les animations</span><input type="checkbox" data-motion-toggle></label><label class="setting-line"><span>Contraste renforcé</span><input type="checkbox" data-contrast-toggle>
+                    </label>
+                    <p class="section-help">Le thème sombre DATENSIS reste le thème principal.</p>
+                </article><article class="cabinet-panel">
+                    <h3>Palette DATENSIS Expert</h3>
+                    <div class="cabinet-palette"><span style="--swatch:#0b101b">Bleu nuit</span><span style="--swatch:#151d2e">Panneaux</span><span style="--swatch:#12b8ad">Turquoise</span><span style="--swatch:#3b82f6">Graphiques</span><span style="--swatch:#ef4444">Alertes</span></div>
+                    <p class="section-help">Les textes sont clairs pour rester lisibles sur fond sombre.</p>
+                </article>
+            </div>
+            <div class="cabinet-detail-section">
+                <h2>Accessibilité et confort</h2>
+                <div class="expert-two">
+                    <article class="expert-card">
+                        <h3>Lecture sur écran</h3>
+                        <p>Activez le contraste renforcé pour éclaircir les textes secondaires. Le mode compact réduit les espacements pour afficher davantage de données.</p>
+                    </article><article class="expert-card">
+                        <h3>Animations</h3>
+                        <p>Réduisez les animations pour limiter les mouvements et rendre les transitions plus discrètes. Ces préférences sont locales au navigateur.</p>
+                    </article>
+                </div>
+            </div>
+            <div class="cabinet-detail-section">
+                <h2>Accessibilité et confort de lecture</h2>
+                <p>Réglez l'interface sans modifier les données métier. Les choix sont conservés uniquement dans ce navigateur.</p>
+                <div class="expert-quick-grid">
+                    <article class="expert-card">
+                        <h3>Texte et lisibilité</h3>
+                        <label class="setting-line">
+                            <span>Texte agrandi</span><input type="checkbox" data-extra-toggle="large-text"></label><label class="setting-line"><span>Espacement renforcé</span><input type="checkbox" data-extra-toggle="roomy">
+                            </label>
+                        </article><article class="expert-card">
+                            <h3>Navigation</h3>
+                            <label class="setting-line">
+                                <span>Repères de focus renforcés</span><input type="checkbox" data-extra-toggle="focus">
+                            </label>
+                            <p>La navigation reste utilisable au clavier.</p>
+                        </article><article class="expert-card">
+                            <h3>Remise à zéro</h3>
+                            <p>Réinitialiser les préférences d'affichage enregistrées dans ce navigateur.</p>
+                            <button type="button"
+                                    class="outline-btn"
+                                    data-reset-theme>Réinitialiser les préférences</button>
+                        </article>
+                    </div>
+                </div>
+                <div class="cabinet-detail-section">
+                    <h2>Aperçu du thème</h2>
+                    <article class="expert-card">
+                        <h3>Exemple de panneau</h3>
+                        <p>Le texte principal reste blanc sur fond sombre. Les informations secondaires sont claires, les alertes restent rouges et les actions sont identifiables.</p>
+                        <div class="expert-action-row">
+                            <button type="button" class="primary">Action principale</button><button type="button" class="outline-btn">Action secondaire</button><span class="status">Information</span>
+                        </div>
+                    </article>
+                </div>
+            </section>
+            <section class="tab-panel" id="aide" data-panel="aide" hidden>
+                <div class="section-title">
+                    <h2>Aide</h2>
+                    <span class="pill">Centre d'assistance</span>
+                </div>
+                <div class="expert-section-hero">
+                    <div>
+                        <span class="expert-eyebrow">CENTRE D'ASSISTANCE</span>
+                        <h3>Comment pouvons-nous vous aider ?</h3>
+                        <p>Recherchez une réponse, consultez les procédures et vérifiez les bonnes pratiques de sécurité.</p>
+                    </div>
+                    <span class="expert-hero-count">Documentation cabinet</span>
+                </div>
+                <div class="expert-toolbar">
+                    <label for="expert-help-search">Rechercher dans l'aide</label><input id="expert-help-search"
+                                                                                         type="search"
+                                                                                         placeholder="Tâches, clients, documents, accès…"
+                                                                                         data-expert-filter="expert-faq-list">
+                </div>
+                <div class="expert-two">
+                    <article class="expert-card">
+                        <h3>Accès rapides</h3>
+                        <div class="expert-help-actions">
+                            <button type="button" class="expert-quick-action" data-go-tab="taches"><strong>Gérer une tâche</strong><span>Création, priorité et clôture</span></button><button type="button" class="expert-quick-action" data-go-tab="parcours"><strong>Suivre un parcours</strong><span>Procédures comptables guidées</span></button><button type="button" class="expert-quick-action" data-go-tab="mon-cabinet"><strong>Contacter un client</strong><span>Annuaire et messagerie interne</span></button>
+                        </div>
+                    </article><article class="expert-card">
+                        <h3>Avant de contacter le support</h3>
+                        <ul class="cabinet-checklist">
+                            <li>Vérifier que votre session est toujours active</li>
+                            <li>Actualiser la page si les données semblent anciennes</li>
+                            <li>Relever l'heure et le message d'erreur affiché</li>
+                            <li>Ne jamais transmettre de mot de passe ou de données clients dans une capture</li>
+                        </ul>
+                        <p class="section-help">Aucun formulaire de ticket de support n'est connecté dans cette version.</p>
+                    </article>
+                </div>
+                <div class="expert-card">
+                    <div class="expert-card-heading">
+                        <h3>Questions fréquentes</h3>
+                        <span class="pill">Réponses pratiques</span>
+                    </div>
+                    <div id="expert-faq-list" class="expert-faq-list">
+                        {% for question,answer in [
+                            ('Comment créer une tâche ?','Dans Mes tâches, remplissez le formulaire de création, choisissez la priorité et enregistrez.'),
+                            ('Comment terminer une tâche ?','Dans Mes tâches, cliquez sur Terminer. La modification est envoyée à Flask et enregistrée en base.'),
+                            ('Comment suivre un parcours ?','Dans Mes parcours, cochez les étapes du guide. Votre progression est locale au navigateur et ne valide pas une mission.'),
+                            ('Comment retrouver un client ?','Dans Mes dossiers ou Mon cabinet, utilisez la recherche par nom ou adresse électronique.'),
+                            ('Comment envoyer un message ?','Dans Mon cabinet, choisissez un client, saisissez votre message et utilisez le formulaire prévu.'),
+                            ('Comment retrouver un document ?','Dans Mes dossiers, recherchez une référence documentaire. Les fichiers eux-mêmes ne sont pas encore téléversés.'),
+                            ('Pourquoi les heures ne sont-elles pas affichées ?','Le suivi du temps de mission exige un module de pointage qui n’est pas encore connecté.'),
+                            ('Comment protéger les informations clients ?','Vérifiez le destinataire, limitez les informations partagées et déconnectez-vous sur un poste partagé.'),
+                            ('Comment signaler un problème ?','Contactez votre administrateur interne par le canal habituel en indiquant la page, l’heure et le message d’erreur, sans divulguer de données sensibles.')
+                            ] %}<details class="expert-faq-item searchable"><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+                    </div>
+                    <p class="expert-empty"
+                       data-expert-empty="expert-faq-list"
+                       hidden>Aucune réponse ne correspond à cette recherche.</p>
+                </div>
+                <div class="cabinet-detail-section">
+                    <h2>Guide d'utilisation</h2>
+                    <div class="expert-two">
+                        <article class="expert-card">
+                            <h3>Premiers pas</h3>
+                            <ol class="cabinet-steps">
+                                <li>Ouvrir « Mes tâches » pour consulter les priorités</li>
+                                <li>Créer une tâche en indiquant son intitulé et sa priorité</li>
+                                <li>Accéder à « Mes dossiers » pour retrouver un client</li>
+                                <li>Utiliser « Mon cabinet » pour lui envoyer un message</li>
+                                <li>Consulter « Mes parcours » pour suivre une procédure</li>
+                            </ol>
+                        </article><article class="expert-card">
+                            <h3>En cas de difficulté</h3>
+                            <ol class="cabinet-steps">
+                                <li>Vérifier l'URL et la connexion</li>
+                                <li>Actualiser la page avec Ctrl + F5</li>
+                                <li>Vérifier si la session est expirée</li>
+                                <li>Relever le message d'erreur sans exposer de données client</li>
+                                <li>Contacter le référent technique interne</li>
+                            </ol>
+                        </article>
+                    </div>
+                    <article class="expert-card">
+                        <h3>Fonctions disponibles et limites</h3>
+                        <p>Les tâches, l'annuaire, les références documentaires et la messagerie utilisent les données Flask disponibles. Le pointage des heures, les échéances persistantes, les permissions par dossier et le support par ticket nécessitent un développement serveur complémentaire.</p>
+                    </article>
+                </div>
+                <div class="cabinet-subsection">
+                    <div class="cabinet-section-divider">
+                        <h2>Sécurité et paramètres</h2>
+                        <p>Informations sur la session et contrôles à prévoir avant la mise en production.</p>
+                    </div>
+                    <div class="section-title">
+                        <h2 id="titre-parametres">Paramètres</h2>
+                        <span class="pill">Administration du compte</span>
+                    </div>
+                    <article class="panel cabinet-panel">
+                        <h3>Configuration du compte cabinet</h3>
+                        <p>
+                            La gestion du compte interne,
+                            les préférences d'affichage
+                            et l'audit des actions seront
+                            développés avant la mise en production.
+                        </p>
+                        <span class="status">Module en préparation</span>
+                    </article>
+                    <div class="cabinet-grid two">
+                        <article class="cabinet-panel">
+                            <h3>Préférences d'affichage</h3>
+                            <p class="section-help">Ces préférences sont enregistrées uniquement dans le navigateur utilisé.</p>
+                            <label class="setting-line">
+                                <span>Mode compact</span><input type="checkbox" data-compact-toggle-old>
+                            </label>
+                            <label class="setting-line">
+                                <span>Réduire les animations</span><input type="checkbox" data-motion-toggle-old>
+                            </label>
+                            <p class="section-help">Les préférences visuelles ne modifient ni les droits ni les données du compte.</p>
+                        </article>
+                        <article class="cabinet-panel">
+                            <h3>Sécurité de la session</h3>
+                            <div class="metric-row"><span>Type de session</span><strong>{{ session.get('role', 'inconnu') }}</strong></div>
+                            <p>Les actions du cabinet utilisent les contrôles d'accès et les jetons CSRF configurés dans Flask.</p>
+                            <p class="section-help">La modification du mot de passe administrateur, la double authentification et le journal d'audit nécessitent des routes supplémentaires.</p>
+                            <form method="post" action="{{ url_for('logout') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="outline-btn">Fermer la session</button>
+                            </form>
+                        </article>
+                    </div>
+                    <article class="cabinet-panel">
+                        <h3>Préparation à la mise en production</h3>
+                        <ul class="cabinet-checklist">
+                            <li>Configurer HTTPS et les cookies sécurisés</li>
+                            <li>Limiter les tentatives de connexion</li>
+                            <li>Tester la restauration des sauvegardes SQLite</li>
+                            <li>Définir les habilitations par dossier et collaborateur</li>
+                            <li>Valider la politique de conservation et les obligations RGPD</li>
+                        </ul>
+                        <span class="status">Contrôles à effectuer</span>
+                    </article>
+                </div><div class="cabinet-detail-section"><h2>Guides pratiques par rubrique</h2><p>Consultez les étapes d'utilisation des fonctionnalités disponibles.</p><div class="expert-quick-grid">{% for name,desc,steps in [('Mes tâches','Créer et clôturer une tâche','Ouvrir Mes tâches|Saisir un intitulé|Choisir la priorité|Enregistrer|Utiliser Terminer après contrôle'),('Mes parcours','Suivre un guide métier','Choisir un parcours|Lire les étapes|Cocher les étapes effectuées|Contrôler la progression|Réinitialiser si nécessaire'),('Mes dossiers','Retrouver un compte client','Ouvrir Mes dossiers|Saisir un nom dans la recherche|Vérifier les coordonnées|Consulter les références|Contacter le client si nécessaire'),('Mon cabinet','Envoyer un message','Ouvrir Mon cabinet|Sélectionner le destinataire|Rédiger le message|Vérifier le contenu|Envoyer depuis le formulaire Flask'),('Pilotage','Lire les indicateurs','Consulter les chiffres|Distinguer tâches et missions|Vérifier les priorités|Analyser les tâches clôturées|Préparer les actions à mener'),('Thème','Personnaliser l’affichage','Ouvrir Thème|Activer le contraste si nécessaire|Choisir le mode compact|Réduire les animations|Réinitialiser si besoin')] %}<article class="expert-card"><h3>{{ name }}</h3><p>{{ desc }}</p><ol class="cabinet-steps">{% for step in steps.split('|') %}<li>{{ step }}</li>{% endfor %}</ol></article>{% endfor %}</div></div><div class="cabinet-detail-section"><h2>Diagnostic et dépannage</h2><div class="expert-two"><article class="expert-card"><h3>Si une page reste vide</h3><ol class="cabinet-steps"><li>Actualiser avec Ctrl + F5.</li><li>Vérifier que la session cabinet est active.</li><li>Contrôler la console F12 du navigateur.</li><li>Vérifier les réponses des fichiers CSS et JS.</li><li>Relever le message du terminal Flask.</li></ol></article><article class="expert-card"><h3>Sécurité et confidentialité</h3><ul class="cabinet-checklist"><li>Ne pas partager les identifiants.</li><li>Vérifier les destinataires.</li><li>Ne pas inclure de données clients dans les captures.</li><li>Se déconnecter d'un poste partagé.</li><li>Signaler toute anomalie au responsable.</li></ul></article></div></div></section></main></div><script defer
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 src="{{ url_for('static', filename='js/app.js', v='cabinet-20261202-enterprise') }}"></script>{% endblock %}

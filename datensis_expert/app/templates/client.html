@@ -12,7 +12,8 @@
     {% set company_data = company | default({}, true) %}
     {% set tickets = client_requests | default([], true) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <div class="workspace client-workspace" data-theme="{{ user.theme or 'light' }}">
+    <div class="workspace client-workspace"
+         data-theme="{{ user.theme or 'light' }}">
         <!-- ============================================= -->
         <!-- NAVIGATION LATERALE -->
         <!-- ============================================= -->
@@ -22,13 +23,11 @@
             </div>
             <div class="workspace-tag">ESPACE CLIENT</div>
             <nav class="side-nav" aria-label="Navigation client">
-                <a
-                    href="#accueil"
-                    data-tab="accueil"
-                    aria-controls="accueil"
-                    class="active"
-                    aria-current="page"
-                >
+                <a href="#accueil"
+                   data-tab="accueil"
+                   aria-controls="accueil"
+                   class="active"
+                   aria-current="page">
                     <span class="nav-icon" aria-hidden="true">▦</span> <span>Mon accueil</span>
                 </a>
                 <a href="#documents" data-tab="documents" aria-controls="documents">
@@ -36,7 +35,10 @@
                 </a>
                 <a href="#messages" data-tab="messages" aria-controls="messages">
                     <span class="nav-icon" aria-hidden="true">◉</span> <span>Mes échanges</span>
-                    <span id="client-chat-unread" class="client-chat-unread" aria-label="Messages non lus" hidden></span>
+                    <span id="client-chat-unread"
+                          class="client-chat-unread"
+                          aria-label="Messages non lus"
+                          hidden></span>
                 </a>
                 <a href="#demandes" data-tab="demandes" aria-controls="demandes">
                     <span class="nav-icon" aria-hidden="true">◇</span> <span>Mes demandes</span>
@@ -47,7 +49,9 @@
                 <a href="#entreprise" data-tab="entreprise" aria-controls="entreprise">
                     <span class="nav-icon" aria-hidden="true">▣</span> <span>Mon entreprise</span>
                 </a>
-                <a href="#notifications" data-tab="notifications" aria-controls="notifications">
+                <a href="#notifications"
+                   data-tab="notifications"
+                   aria-controls="notifications">
                     <span class="nav-icon" aria-hidden="true">♧</span> <span>Notifications</span>
                 </a>
                 <a href="#parametres" data-tab="parametres" aria-controls="parametres">
@@ -56,9 +60,7 @@
             </nav>
             <div class="sidebar-footer">
                 <div class="sidebar-profile">
-                    <span class="avatar">
-                        {{ client_name[:1]|upper }}
-                    </span>
+                    <span class="avatar">{{ client_name[:1]|upper }}</span>
                     <div>
                         <strong>{{ client_name }}</strong>
                         <small>Compte client</small>
@@ -66,9 +68,7 @@
                 </div>
                 <form method="post" action="{{ url_for('logout') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="logout">
-                        Se déconnecter
-                    </button>
+                    <button type="submit" class="logout">Se déconnecter</button>
                 </form>
             </div>
         </aside>
@@ -78,31 +78,21 @@
         <main class="content" id="client-main" tabindex="-1">
             <header class="page-header">
                 <div>
-                    <div class="eyebrow">
-                        DATENSIS EXPERT / ESPACE CLIENT
-                    </div>
+                    <div class="eyebrow">DATENSIS EXPERT / ESPACE CLIENT</div>
                     <h1 id="client-page-title">Votre espace client</h1>
-                    <p>
-                        Retrouvez vos documents, vos échanges et vos obligations au même endroit.
-                    </p>
+                    <p>Retrouvez vos documents, vos échanges et vos obligations au même endroit.</p>
                 </div>
-                <a
-                    class="avatar"
-                    href="#parametres"
-                    data-go="parametres"
-                    aria-label="Ouvrir mes paramètres"
-                >
-                    {{ client_name[:1]|upper }}
-                </a>
+                <a class="avatar"
+                   href="#parametres"
+                   data-go="parametres"
+                   aria-label="Ouvrir mes paramètres">{{ client_name[:1]|upper }}</a>
             </header>
             <!-- MESSAGES FLASH -->
             {% with flash_messages = get_flashed_messages(with_categories=true) %}
                 {% if flash_messages %}
                     <div class="flash-container" role="status">
                         {% for category, message in flash_messages %}
-                            <div class="flash-message {{ category }}">
-                                {{ message }}
-                            </div>
+                            <div class="flash-message {{ category }}">{{ message }}</div>
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -124,9 +114,7 @@
                     <article class="stat">
                         <span>Messages récents</span>
                         <strong>{{ message_count }}</strong>
-                        <small>
-                            Dans les 30 derniers messages chargés
-                        </small>
+                        <small>Dans les 30 derniers messages chargés</small>
                     </article>
                     <article class="stat">
                         <span>Demandes en cours</span>
@@ -147,18 +135,10 @@
                             de votre espace.
                         </p>
                         <div class="quick">
-                            <a href="#documents" data-go="documents">
-                                ▤ Gérer mes documents →
-                            </a>
-                            <a href="#messages" data-go="messages">
-                                ◉ Contacter le cabinet →
-                            </a>
-                            <a href="#demandes" data-go="demandes">
-                                ◇ Consulter mes demandes →
-                            </a>
-                            <a href="#echeances" data-go="echeances">
-                                ◷ Voir mes échéances →
-                            </a>
+                            <a href="#documents" data-go="documents">▤ Gérer mes documents →</a>
+                            <a href="#messages" data-go="messages">◉ Contacter le cabinet →</a>
+                            <a href="#demandes" data-go="demandes">◇ Consulter mes demandes →</a>
+                            <a href="#echeances" data-go="echeances">◷ Voir mes échéances →</a>
                         </div>
                     </article>
                     <article class="panel">
@@ -172,9 +152,7 @@
                             documentaires et transmettre vos messages
                             directement depuis cet espace.
                         </p>
-                        <span class="status">
-                            Espace client actif
-                        </span>
+                        <span class="status">Espace client actif</span>
                     </article>
                 </div>
                 <div class="two-col">
@@ -184,23 +162,15 @@
                             <div class="record">
                                 <div>
                                     <strong>▤ {{ doc.title }}</strong>
-                                    <small>
-                                        {{ doc.created_at }}
-                                    </small>
+                                    <small>{{ doc.created_at }}</small>
                                 </div>
-                                <span class="status">
-                                    {{ doc.status }}
-                                </span>
+                                <span class="status">{{ doc.status }}</span>
                             </div>
                         {% else %}
-                            <p>
-                                Aucun document enregistré.
-                            </p>
+                            <p>Aucun document enregistré.</p>
                         {% endfor %}
                         <div class="quick">
-                            <a href="#documents" data-go="documents">
-                                Voir mes documents →
-                            </a>
+                            <a href="#documents" data-go="documents">Voir mes documents →</a>
                         </div>
                     </article>
                     <article class="panel">
@@ -216,20 +186,14 @@
                                         {% endif %}
                                     </strong>
                                     <small>{{ msg.created_at }}</small>
-                                    <p>
-                                        {{ msg.body|truncate(100) }}
-                                    </p>
+                                    <p>{{ msg.body|truncate(100) }}</p>
                                 </div>
                             </div>
                         {% else %}
-                            <p>
-                                Aucun échange pour le moment.
-                            </p>
+                            <p>Aucun échange pour le moment.</p>
                         {% endfor %}
                         <div class="quick">
-                            <a href="#messages" data-go="messages">
-                                Ouvrir la messagerie →
-                            </a>
+                            <a href="#messages" data-go="messages">Ouvrir la messagerie →</a>
                         </div>
                     </article>
                 </div>
@@ -337,7 +301,10 @@
             <!-- ========================================= -->
             <!-- ONGLET : DOCUMENTS -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="documents" aria-labelledby="titre-documents" hidden>
+            <section class="tab-panel"
+                     id="documents"
+                     aria-labelledby="titre-documents"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-documents">Mes documents</h2>
                     <span class="pill">Suivi documentaire</span>
@@ -352,24 +319,23 @@
                         <p>
                             Le dépôt de fichiers sera disponible après activation du module documentaire. Aucun fichier n’est transmis par ce formulaire.
                         </p>
-                        <form method="post" action="{{ url_for('client_document') }}" class="stack-form">
+                        <form method="post"
+                              action="{{ url_for('client_document') }}"
+                              class="stack-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <label for="document-title">
                                 Nom du document
-                                <input
-                                    id="document-title"
-                                    type="text"
-                                    name="title" required
-                                    minlength="2"
-                                    maxlength="120"
-                                    aria-describedby="document-help"
-                                    placeholder="Ex. Facture fournisseur octobre"
-                                >
+                                <input id="document-title"
+                                       type="text"
+                                       name="title"
+                                       required
+                                       minlength="2"
+                                       maxlength="120"
+                                       aria-describedby="document-help"
+                                       placeholder="Ex. Facture fournisseur octobre">
                             </label>
                             <small id="document-help">Indiquez un nom explicite, sans données confidentielles inutiles.</small>
-                            <button type="submit" class="primary">
-                                Enregistrer la référence →
-                            </button>
+                            <button type="submit" class="primary">Enregistrer la référence →</button>
                         </form>
                     </article>
                     <article class="panel">
@@ -377,13 +343,11 @@
                         {% if docs %}
                             <div class="client-filter" hidden data-enhancement="document-filter">
                                 <label for="document-search">Rechercher une référence</label>
-                                <input
-                                    id="document-search"
-                                    data-filter-target="client-document-list"
-                                    type="search"
-                                    placeholder="Nom du document"
-                                    aria-controls="client-document-list"
-                                >
+                                <input id="document-search"
+                                       data-filter-target="client-document-list"
+                                       type="search"
+                                       placeholder="Nom du document"
+                                       aria-controls="client-document-list">
                                 <p id="document-search-status" role="status"></p>
                             </div>
                         {% endif %}
@@ -393,23 +357,19 @@
                             enregistrée{% if document_count != 1 %}s{% endif %}.
                         </p>
                         <div id="client-document-list">
-                        {% for doc in docs %}
-                            <div class="record searchable" data-document-record data-status="{{ doc.status }}">
-                                <div>
-                                    <strong>▤ {{ doc.title }}</strong>
-                                    <small>
-                                        Enregistré le {{ doc.created_at }}
-                                    </small>
+                            {% for doc in docs %}
+                                <div class="record searchable"
+                                     data-document-record
+                                     data-status="{{ doc.status }}">
+                                    <div>
+                                        <strong>▤ {{ doc.title }}</strong>
+                                        <small>Enregistré le {{ doc.created_at }}</small>
+                                    </div>
+                                    <span class="status">{{ doc.status }}</span>
                                 </div>
-                                <span class="status">
-                                    {{ doc.status }}
-                                </span>
-                            </div>
-                        {% else %}
-                            <p>
-                                Vous n'avez enregistré aucun document.
-                            </p>
-                        {% endfor %}
+                            {% else %}
+                                <p>Vous n'avez enregistré aucun document.</p>
+                            {% endfor %}
                         </div>
                     </article>
                 </div>
@@ -421,7 +381,9 @@
                                 <strong>{{ group.grouper }}</strong>
                                 <small>{{ group.list | length }} référence(s)</small>
                             </div>
-                            <progress value="{{ group.list | length }}" max="{{ document_count }}" aria-label="Part des documents : {{ group.grouper }}"></progress>
+                            <progress value="{{ group.list | length }}"
+                                      max="{{ document_count }}"
+                                      aria-label="Part des documents : {{ group.grouper }}"></progress>
                         </div>
                     {% else %}
                         <p class="empty-state">La répartition apparaîtra après votre premier enregistrement.</p>
@@ -464,16 +426,20 @@
             <!-- ========================================= -->
             <!-- ONGLET : MESSAGERIE -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="messages" aria-labelledby="titre-messages" hidden>
+            <section class="tab-panel"
+                     id="messages"
+                     aria-labelledby="titre-messages"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-messages">Mes échanges</h2>
                     <span class="pill">Messagerie sécurisée</span>
                 </div>
-                <article class="panel client-chat" id="client-chat"
-                    data-messages-url="{{ url_for('messaging.client_get_messages') }}"
-                    data-send-url="{{ url_for('messaging.client_send_message') }}"
-                    data-read-url="{{ url_for('messaging.client_read_messages') }}"
-                    data-unread-url="{{ url_for('messaging.client_unread_messages') }}">
+                <article class="panel client-chat"
+                         id="client-chat"
+                         data-messages-url="{{ url_for('messaging.client_get_messages') }}"
+                         data-send-url="{{ url_for('messaging.client_send_message') }}"
+                         data-read-url="{{ url_for('messaging.client_read_messages') }}"
+                         data-unread-url="{{ url_for('messaging.client_unread_messages') }}">
                     <header class="client-chat-header">
                         <span class="client-chat-avatar" aria-hidden="true">D</span>
                         <div>
@@ -484,23 +450,20 @@
                     <div id="client-chat-error" role="alert" hidden></div>
                     <button type="button" id="client-chat-retry" hidden>Réessayer</button>
                     <h3>Conversation avec votre cabinet</h3>
-                        <p class="chat-summary" id="client-chat-summary">{{ message_count }} message(s) chargé(s) dans cet historique.</p>
+                    <p class="chat-summary"
+                       id="client-chat-summary">{{ message_count }} message(s) chargé(s) dans cet historique.</p>
                     <p>
                         Échangez directement avec votre interlocuteur
                         DATENSIS.
                     </p>
-                    <button type="button" id="client-chat-older" hidden>
-                        Charger les messages précédents
-                    </button>
-                    <div
-                        id="client-chat-history"
-                        class="chat-history"
-                        tabindex="0"
-                        role="log"
-                        aria-live="polite"
-                        aria-relevant="additions"
-                        aria-label="Historique de conversation"
-                    >
+                    <button type="button" id="client-chat-older" hidden>Charger les messages précédents</button>
+                    <div id="client-chat-history"
+                         class="chat-history"
+                         tabindex="0"
+                         role="log"
+                         aria-live="polite"
+                         aria-relevant="additions"
+                         aria-label="Historique de conversation">
                         {% for msg in messages %}
                             <div class="chat-bubble {{ 'mine' if msg.author_role == 'client' else 'theirs' }}">
                                 <small>
@@ -512,7 +475,7 @@
                                     · {{ msg.created_at }}
                                 </small>
                                 <p>{{ msg.body }}</p>
-                                {% if msg.author_role == 'client' and msg.read_at is defined %}
+                                {% if msg.author_role == "client" and msg.read_at is defined %}
                                     <small class="client-chat-receipt">{{ 'Lu' if msg.read_at else 'Envoyé' }}</small>
                                 {% endif %}
                             </div>
@@ -523,28 +486,30 @@
                             </p>
                         {% endfor %}
                     </div>
-                    <form id="client-chat-form" method="post" action="{{ url_for('client_message') }}" class="stack-form">
+                    <form id="client-chat-form"
+                          method="post"
+                          action="{{ url_for('client_message') }}"
+                          class="stack-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <label for="message-body">
                             Votre message
-                            <textarea
-                                id="message-body"
-                                name="body" required
-                                minlength="1"
-                                maxlength="2000"
-                                rows="4"
-                                aria-describedby="message-help"
-                                placeholder="Rédigez votre message..."
-                            ></textarea>
+                            <textarea id="message-body"
+                                      name="body"
+                                      required
+                                      minlength="1"
+                                      maxlength="2000"
+                                      rows="4"
+                                      aria-describedby="message-help"
+                                      placeholder="Rédigez votre message..."></textarea>
                         </label>
                         <small id="message-help">2 000 caractères maximum. Précisez votre besoin et la période concernée.</small>
                         <output id="message-counter" for="message-body" hidden aria-live="off"></output>
-                        <button type="submit" class="primary" id="client-chat-send">
-                            Envoyer au cabinet →
-                        </button>
+                        <button type="submit" class="primary" id="client-chat-send">Envoyer au cabinet →</button>
                     </form>
                     <p id="client-chat-send-status" role="status"></p>
-                    <noscript><p>Le formulaire classique reste disponible. Activez JavaScript pour actualiser la conversation automatiquement.</p></noscript>
+                    <noscript>
+                        <p>Le formulaire classique reste disponible. Activez JavaScript pour actualiser la conversation automatiquement.</p>
+                    </noscript>
                 </article>
                 <article class="panel settings-secondary client-module-card">
                     <h3>Synthèse de la conversation</h3>
@@ -594,7 +559,10 @@
             <!-- ========================================= -->
             <!-- ONGLET : DEMANDES -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="demandes" aria-labelledby="titre-demandes" hidden>
+            <section class="tab-panel"
+                     id="demandes"
+                     aria-labelledby="titre-demandes"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-demandes">Mes demandes</h2>
                     <span class="pill">Suivi des demandes</span>
@@ -607,16 +575,12 @@
                     <p>
                         Comptabilité, fiscalité, social, juridique ou conseil : précisez le sujet de votre demande dans votre message.
                     </p>
-                    <span class="status">
-                        Module en préparation
-                    </span>
+                    <span class="status">Module en préparation</span>
                     <div class="quick">
-                        <a href="#messages" data-go="messages">
-                            Contacter le cabinet pour une demande →
-                        </a>
+                        <a href="#messages" data-go="messages">Contacter le cabinet pour une demande →</a>
                     </div>
                 </article>
-                            <article class="panel settings-secondary">
+                <article class="panel settings-secondary">
                     <h3>Choisir le sujet de ma demande</h3>
                     <p>Ces indications vous aident à préparer votre message. Le suivi par ticket n’est pas encore activé.</p>
                     {% for topic, description in [
@@ -630,7 +594,9 @@
                             <summary>{{ topic }}</summary>
                             <p>{{ description }}</p>
                             <div class="quick">
-                                <a href="#messages" data-go="messages" data-request-topic="{{ topic }}">Écrire au cabinet →</a>
+                                <a href="#messages"
+                                   data-go="messages"
+                                   data-request-topic="{{ topic }}">Écrire au cabinet →</a>
                             </div>
                         </details>
                     {% endfor %}
@@ -642,10 +608,10 @@
                             <article class="record">
                                 <div>
                                     <strong>{{ ticket.title | default('Demande', true) }}</strong>
-                                    <small>{{ ticket.created_at | default('') }}</small>
-                                    <p>{{ ticket.description | default('') }}</p>
+                                    <small>{{ ticket.created_at | default("") }}</small>
+                                    <p>{{ ticket.description | default("") }}</p>
                                 </div>
-                                <span class="status">{{ ticket.status | default('Non renseigné') }}</span>
+                                <span class="status">{{ ticket.status | default("Non renseigné") }}</span>
                             </article>
                         {% else %}
                             <p>Aucune demande enregistrée.</p>
@@ -685,12 +651,17 @@
             <!-- ========================================= -->
             <!-- ONGLET : ECHEANCES -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="echeances" aria-labelledby="titre-echeances" hidden>
+            <section class="tab-panel"
+                     id="echeances"
+                     aria-labelledby="titre-echeances"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-echeances">Mes échéances</h2>
                     <span class="pill">Agenda du dossier</span>
                 </div>
-                <noscript><p>Activez JavaScript pour consulter le calendrier interactif.</p></noscript>
+                <noscript>
+                    <p>Activez JavaScript pour consulter le calendrier interactif.</p>
+                </noscript>
                 <div class="calendar-shell" id="calendar-app">
                     <header class="calendar-heading">
                         <div>
@@ -698,24 +669,18 @@
                             <h3>Calendrier de votre entreprise</h3>
                             <p>Retrouvez les dates renseignées par votre cabinet et les rendez-vous prévus.</p>
                         </div>
-                        <span class="calendar-total" id="calendar-month-count" aria-live="polite">Calendrier en cours de chargement</span>
+                        <span class="calendar-total"
+                              id="calendar-month-count"
+                              aria-live="polite">Calendrier en cours de chargement</span>
                     </header>
                     <div class="calendar-layout">
                         <div class="calendar-board" id="calendar-board">
                             <div class="calendar-toolbar">
                                 <h3 id="calendar-month-title" aria-live="polite">Calendrier</h3>
                                 <div class="calendar-controls">
-                                    <button
-                                        type="button"
-                                        id="calendar-prev"
-                                        aria-label="Mois précédent"
-                                    >&#8249;</button>
+                                    <button type="button" id="calendar-prev" aria-label="Mois précédent">‹</button>
                                     <button type="button" id="calendar-today">Aujourd'hui</button>
-                                    <button
-                                        type="button"
-                                        id="calendar-next"
-                                        aria-label="Mois suivant"
-                                    >&#8250;</button>
+                                    <button type="button" id="calendar-next" aria-label="Mois suivant">›</button>
                                 </div>
                             </div>
                             <label class="calendar-filter-label" for="calendar-category-filter">Catégorie</label>
@@ -737,13 +702,10 @@
                                 <span>Sam</span>
                                 <span>Dim</span>
                             </div>
-                            <div
-                                class="calendar-days"
-                                id="calendar-days"
-                                role="group"
-                                aria-label="Dates du calendrier"
-                            >
-                            </div>
+                            <div class="calendar-days"
+                                 id="calendar-days"
+                                 role="group"
+                                 aria-label="Dates du calendrier"></div>
                             <div class="calendar-legend" aria-label="Légende des catégories">
                                 <span style="--legend-color:#38bdf8">Comptabilité</span>
                                 <span style="--legend-color:#f5b75b">Fiscalité</span>
@@ -765,9 +727,10 @@
                                     <p class="deadline-summary" id="calendar-selected-count">Sélectionnez une date</p>
                                 </div>
                             </header>
-                            <div class="deadline-list" id="calendar-event-list" aria-live="polite">
-                            </div>
-                            <footer class="deadline-footer">Les échéances affichées dépendent des obligations suivies par votre cabinet.</footer>
+                            <div class="deadline-list" id="calendar-event-list" aria-live="polite"></div>
+                            <footer class="deadline-footer">
+                                Les échéances affichées dépendent des obligations suivies par votre cabinet.
+                            </footer>
                         </aside>
                     </div>
                 </div>
@@ -777,12 +740,12 @@
                         <article class="record">
                             <div>
                                 <strong>{{ event.title | default('Échéance', true) }}</strong>
-                                <small>{{ event.date | default('Date non renseignée') }}</small>
-                                {% if event.description | default('') %}
+                                <small>{{ event.date | default("Date non renseignée") }}</small>
+                                {% if event.description | default("") %}
                                     <p>{{ event.description }}</p>
                                 {% endif %}
                             </div>
-                            {% if event.status | default('') %}
+                            {% if event.status | default("") %}
                                 <span class="status">{{ event.status }}</span>
                             {% endif %}
                         </article>
@@ -846,117 +809,313 @@
             <!-- ========================================= -->
             <!-- ONGLET : ENTREPRISE -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="entreprise" aria-labelledby="titre-entreprise" hidden>
+            <section class="tab-panel"
+                     id="entreprise"
+                     aria-labelledby="titre-entreprise"
+                     data-load-url="{{ url_for('enterprise.client_enterprise') }}"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-entreprise">Mon entreprise</h2>
-                    <span class="pill">Informations du compte</span>
+                    <span class="pill">Dossier professionnel</span>
                 </div>
-                <div class="two-col">
-                    <article class="panel">
-                        <h3>Votre compte professionnel</h3>
-                        <div class="record"><span>E-mail</span><strong>{{ user.email }}</strong></div>
-                        <div class="record"><span>Téléphone</span><strong>{{ user.phone or "Non renseigné" }}</strong></div>
-                        <div class="quick"><a href="#parametres" data-go="parametres">Modifier mes coordonnées →</a></div>
-                        <div class="record">
-                            <span>Nom du compte</span>
-                            <strong>{{ client_name }}</strong>
-                        </div>
-                        <div class="record">
-                            <span>Type de compte</span>
-                            <strong>Client</strong>
-                        </div>
-                        <div class="record">
-                            <span>Statut</span>
-                            <span class="status">Actif</span>
-                        </div>
-                    </article>
-                    <article class="panel">
-                        <h3>Informations administratives</h3>
-                        <div class="record"><span>Raison sociale</span><strong>{{ company_data.name | default('Non renseigné', true) }}</strong></div>
-                        <div class="record"><span>SIREN</span><strong>{{ company_data.siren | default('Non renseigné', true) }}</strong></div>
-                        <div class="record"><span>Adresse</span><strong>{{ company_data.address | default('Non renseigné', true) }}</strong></div>
-                        <p>
-                            Les coordonnées de votre société,
-                            son numéro SIREN, son adresse et ses
-                            interlocuteurs seront disponibles
-                            après l'intégration du module entreprise.
-                        </p>
-                        <span class="status">
-                            Module en préparation
-                        </span>
-                    </article>
-                </div>
-                <article class="panel settings-secondary client-module-card">
-                    <h3>Informations complémentaires du dossier</h3>
+                <!-- COMPTE PROFESSIONNEL -->
+                <article class="panel enterprise-account">
+                    <h3>Votre compte professionnel</h3>
                     <div class="record">
-                        <div>
-                            <strong>SIRET</strong>
-                            <small>Information communiquée par le serveur</small>
-                        </div>
-                        <span class="status">{{ company_data.siret | default('Non renseigné', true) }}</span>
+                        <span>E-mail</span>
+                        <strong>{{ user.email }}</strong>
                     </div>
                     <div class="record">
-                        <div>
-                            <strong>Forme juridique</strong>
-                            <small>Information communiquée par le serveur</small>
-                        </div>
-                        <span class="status">{{ company_data.legal_form | default('Non renseigné', true) }}</span>
+                        <span>Téléphone</span>
+                        <strong>{{ user.phone or "Non renseigné" }}</strong>
                     </div>
                     <div class="record">
-                        <div>
-                            <strong>Activité principale</strong>
-                            <small>Information communiquée par le serveur</small>
-                        </div>
-                        <span class="status">{{ company_data.activity | default('Non renseigné', true) }}</span>
+                        <span>Nom du compte</span>
+                        <strong>{{ client_name }}</strong>
                     </div>
                     <div class="record">
-                        <div>
-                            <strong>Code APE</strong>
-                            <small>Information communiquée par le serveur</small>
-                        </div>
-                        <span class="status">{{ company_data.ape | default('Non renseigné', true) }}</span>
+                        <span>Type de compte</span>
+                        <strong>Client</strong>
                     </div>
                     <div class="record">
+                        <span>Statut</span>
+                        <span class="status">Actif</span>
+                    </div>
+                    <div class="quick">
+                        <a href="#parametres" data-go="parametres">Modifier mes coordonnées →</a>
+                    </div>
+                </article>
+                <!-- FORMULAIRE ENTREPRISE -->
+                <form id="enterprise-form"
+                      class="stack-form enterprise-form"
+                      method="post"
+                      action="{{ url_for('enterprise.update_client_enterprise') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="enterprise-toolbar">
                         <div>
-                            <strong>Clôture de l’exercice</strong>
-                            <small>Information communiquée par le serveur</small>
+                            <h3>Informations de votre entreprise</h3>
+                            <p>
+                                Consultez et complétez les informations
+                                de votre dossier professionnel.
+                            </p>
                         </div>
-                        <span class="status">{{ company_data.fiscal_year_end | default('Non renseigné', true) }}</span>
+                        <button type="button"
+                                class="primary enterprise-edit"
+                                id="enterprise-edit"
+                                disabled>Modifier mes informations</button>
+                    </div>
+                    <p id="enterprise-status"
+                       class="enterprise-status"
+                       role="status"
+                       aria-live="polite">Informations en attente de chargement.</p>
+                    <div id="enterprise-error" class="enterprise-error" role="alert" hidden></div>
+                    <button type="button" id="enterprise-retry" hidden>Réessayer</button>
+                    <fieldset id="enterprise-fields" class="enterprise-fields" disabled>
+                        <div class="two-col enterprise-grid">
+                            <!-- INFORMATIONS ADMINISTRATIVES -->
+                            <article class="panel enterprise-card">
+                                <h3>Informations administratives</h3>
+                                <p>Identité et coordonnées de votre entreprise.</p>
+                                <label for="enterprise-company-name">
+                                    Raison sociale
+                                    <input type="text"
+                                           id="enterprise-company-name"
+                                           name="company_name"
+                                           maxlength="200"
+                                           autocomplete="organization"
+                                           placeholder="Non renseigné">
+                                </label>
+                                <label for="enterprise-siren">
+                                    SIREN
+                                    <input type="text"
+                                           id="enterprise-siren"
+                                           maxlength="9"
+                                           placeholder="Calcul automatique"
+                                           readonly>
+                                </label>
+                                <small>
+                                    Le SIREN est automatiquement déterminé
+                                    à partir du numéro SIRET.
+                                </small>
+                                <label for="enterprise-address">
+                                    Adresse
+                                    <input type="text"
+                                           id="enterprise-address"
+                                           name="address"
+                                           maxlength="200"
+                                           autocomplete="street-address"
+                                           placeholder="Non renseigné">
+                                </label>
+                                <div class="enterprise-field-row">
+                                    <label for="enterprise-postal-code">
+                                        Code postal
+                                        <input type="text"
+                                               id="enterprise-postal-code"
+                                               name="postal_code"
+                                               maxlength="10"
+                                               autocomplete="postal-code"
+                                               placeholder="Non renseigné">
+                                    </label>
+                                    <label for="enterprise-city">
+                                        Ville
+                                        <input type="text"
+                                               id="enterprise-city"
+                                               name="city"
+                                               maxlength="100"
+                                               autocomplete="address-level2"
+                                               placeholder="Non renseigné">
+                                    </label>
+                                </div>
+                                <label for="enterprise-country">
+                                    Pays
+                                    <input type="text"
+                                           id="enterprise-country"
+                                           name="country"
+                                           maxlength="80"
+                                           autocomplete="country-name"
+                                           placeholder="Non renseigné">
+                                </label>
+                            </article>
+                            <!-- INFORMATIONS COMPLEMENTAIRES -->
+                            <article class="panel enterprise-card">
+                                <h3>Informations complémentaires du dossier</h3>
+                                <p>Informations juridiques et comptables.</p>
+                                <label for="enterprise-siret">
+                                    SIRET
+                                    <input type="text"
+                                           id="enterprise-siret"
+                                           name="siret"
+                                           inputmode="numeric"
+                                           maxlength="25"
+                                           placeholder="14 chiffres">
+                                </label>
+                                <label for="enterprise-legal-form">
+                                    Forme juridique
+                                    <select id="enterprise-legal-form" name="legal_form">
+                                        <option value="">Non renseigné</option>
+                                        {% for legal_form in [
+                                            'EI',
+                                            'Micro-entreprise',
+                                            'EURL',
+                                            'SARL',
+                                            'SASU',
+                                            'SAS',
+                                            'SA',
+                                            'SCI',
+                                            'Association',
+                                            'Autre'
+                                        ] %}
+                                            <option value="{{ legal_form }}">{{ legal_form }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+                                <label for="enterprise-activity">
+                                    Activité principale
+                                    <input type="text"
+                                           id="enterprise-activity"
+                                           name="activity"
+                                           maxlength="150"
+                                           placeholder="Non renseigné">
+                                </label>
+                                <label for="enterprise-ape">
+                                    Code APE
+                                    <input type="text"
+                                           id="enterprise-ape"
+                                           name="ape_code"
+                                           maxlength="10"
+                                           placeholder="Ex. 69.20Z">
+                                </label>
+                                <div class="enterprise-closing">
+                                    <strong>Clôture de l'exercice</strong>
+                                    <div class="enterprise-field-row">
+                                        <label for="enterprise-closing-day">
+                                            Jour
+                                            <select id="enterprise-closing-day" name="closing_day">
+                                                <option value="">Jour</option>
+                                                {% for day in range(1, 32) %}
+                                                    <option value="{{ day }}">{{ day }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </label>
+                                        <label for="enterprise-closing-month">
+                                            Mois
+                                            <select id="enterprise-closing-month" name="closing_month">
+                                                <option value="">Mois</option>
+                                                {% for month in [
+                                                    'Janvier',
+                                                    'Février',
+                                                    'Mars',
+                                                    'Avril',
+                                                    'Mai',
+                                                    'Juin',
+                                                    'Juillet',
+                                                    'Août',
+                                                    'Septembre',
+                                                    'Octobre',
+                                                    'Novembre',
+                                                    'Décembre'
+                                                ] %}
+                                                    <option value="{{ loop.index }}">{{ month }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </label>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </fieldset>
+                    <!-- ACTIONS DU FORMULAIRE -->
+                    <div id="enterprise-actions" class="enterprise-actions" hidden>
+                        <button type="button" id="enterprise-cancel" class="enterprise-cancel">Annuler</button>
+                        <button type="submit" id="enterprise-save" class="primary" disabled>
+                            Enregistrer mes informations
+                        </button>
+                    </div>
+                </form>
+                <!-- SUIVI DU DOSSIER -->
+                <article class="panel settings-secondary enterprise-tracking">
+                    <h3>Suivi de votre dossier</h3>
+                    <div class="record">
+                        <div>
+                            <strong>Dernière mise à jour</strong>
+                            <small>
+                                Date du dernier enregistrement
+                                de vos informations.
+                            </small>
+                        </div>
+                        <span class="status" id="enterprise-updated-at">Non renseigné</span>
                     </div>
                     <div class="record">
                         <div>
                             <strong>Interlocuteur</strong>
-                            <small>Information communiquée par le serveur</small>
+                            <small>
+                                Contactez votre cabinet pour toute question
+                                concernant votre dossier.
+                            </small>
                         </div>
-                        <span class="status">{{ company_data.contact_name | default('Non renseigné', true) }}</span>
+                        <span class="status">Cabinet DATENSIS</span>
+                    </div>
+                    <div class="quick">
+                        <a href="#messages" data-go="messages">Contacter mon cabinet →</a>
                     </div>
                 </article>
+                <!-- ASSISTANCE -->
                 <article class="panel settings-secondary client-module-card">
                     <h3>Mettre à jour mon dossier</h3>
                     <details class="client-topic">
-                        <summary>Changement d’adresse</summary>
+                        <summary>Comment modifier mes informations ?</summary>
                         <div class="client-detail-body">
-                            <p>Informez votre cabinet de la nouvelle adresse et de la date effective.</p>
+                            <p>
+                                Cliquez sur Modifier mes informations,
+                                complétez les champs souhaités puis
+                                enregistrez vos modifications.
+                            </p>
+                        </div>
+                    </details>
+                    <details class="client-topic">
+                        <summary>Changement d'adresse</summary>
+                        <div class="client-detail-body">
+                            <p>
+                                Actualisez votre adresse et informez
+                                votre cabinet de la date effective
+                                du changement.
+                            </p>
                         </div>
                     </details>
                     <details class="client-topic">
                         <summary>Changement de coordonnées</summary>
                         <div class="client-detail-body">
-                            <p>Utilisez les paramètres pour modifier votre téléphone.</p>
+                            <p>
+                                Utilisez les paramètres de votre compte
+                                pour modifier votre numéro de téléphone.
+                            </p>
                         </div>
                     </details>
                     <details class="client-topic">
                         <summary>Modification administrative</summary>
                         <div class="client-detail-body">
-                            <p>Contactez votre cabinet pour faire vérifier les informations de votre entreprise.</p>
+                            <p>
+                                Contactez votre cabinet pour faire vérifier
+                                les informations juridiques et comptables
+                                de votre entreprise.
+                            </p>
                         </div>
                     </details>
                 </article>
+                <noscript>
+                    <p>
+                        Activez JavaScript pour consulter et modifier
+                        les informations de votre entreprise.
+                    </p>
+                </noscript>
             </section>
             <!-- ========================================= -->
             <!-- ONGLET : NOTIFICATIONS -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="notifications" aria-labelledby="titre-notifications" hidden>
+            <section class="tab-panel"
+                     id="notifications"
+                     aria-labelledby="titre-notifications"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-notifications">Mes notifications</h2>
                     <span class="pill">Personnalisation</span>
@@ -964,7 +1123,9 @@
                 <article class="panel">
                     <h3>Choisir mes alertes</h3>
                     <p>Activez les catégories que vous souhaitez suivre dans votre espace.</p>
-                    <form method="post" action="{{ url_for('client_notifications') }}" class="stack-form preferences-form">
+                    <form method="post"
+                          action="{{ url_for('client_notifications') }}"
+                          class="stack-form preferences-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         {% for key, label, description in notification_categories %}
                             <label class="preference-option">
@@ -972,7 +1133,10 @@
                                     <strong>{{ label }}</strong>
                                     <small>{{ description }}</small>
                                 </span>
-                                <input type="checkbox" name="{{ key }}" value="1" {% if notification_prefs[key] %}checked{% endif %}>
+                                <input type="checkbox"
+                                       name="{{ key }}"
+                                       value="1"
+                                       {% if notification_prefs[key] %}checked{% endif %}>
                             </label>
                         {% endfor %}
                         <label class="preference-option">
@@ -980,12 +1144,16 @@
                                 <strong>Alertes par e-mail</strong>
                                 <small>Autoriser les e-mails de notification (envoi disponible après configuration d'un service de messagerie).</small>
                             </span>
-                            <input type="checkbox" name="email_enabled" value="1" {% if notification_prefs.email_enabled %}checked{% endif %}>
+                            <input type="checkbox"
+                                   name="email_enabled"
+                                   value="1"
+                                   {% if notification_prefs.email_enabled %}checked{% endif %}>
                         </label>
                         <label for="reminder_days">Rappel des échéances</label>
                         <select id="reminder_days" name="reminder_days">
                             {% for n in [1,3,7] %}
-                                <option value="{{ n }}" {% if notification_prefs.reminder_days == n %}selected{% endif %}>{{ n }} jour{% if n> 1 %}s{% endif %} avant</option>
+                                <option value="{{ n }}"
+                                        {% if notification_prefs.reminder_days == n %}selected{% endif %}>{{ n }} jour{% if n> 1 %}s{% endif %} avant</option>
                             {% endfor %}
                         </select>
                         <button type="submit" class="primary">Enregistrer mes notifications</button>
@@ -1019,7 +1187,7 @@
                             <strong>Anticipation des rappels</strong>
                             <small>Délai choisi dans les paramètres</small>
                         </div>
-                        <span class="status">{{ notification_prefs.reminder_days | default('—') }} jour(s)</span>
+                        <span class="status">{{ notification_prefs.reminder_days | default("—") }} jour(s)</span>
                     </div>
                     <div class="record">
                         <div>
@@ -1068,7 +1236,10 @@
             <!-- ========================================= -->
             <!-- ONGLET : PARAMETRES -->
             <!-- ========================================= -->
-            <section class="tab-panel" id="parametres" aria-labelledby="titre-parametres" hidden>
+            <section class="tab-panel"
+                     id="parametres"
+                     aria-labelledby="titre-parametres"
+                     hidden>
                 <div class="section-title">
                     <h2 id="titre-parametres">Mes paramètres</h2>
                     <span class="pill">Gestion de mon compte</span>
@@ -1076,17 +1247,37 @@
                 <div class="two-col">
                     <article class="panel">
                         <h3>Informations personnelles</h3>
-                        <form method="post" action="{{ url_for('client_profile') }}" class="stack-form">
+                        <form method="post"
+                              action="{{ url_for('client_profile') }}"
+                              class="stack-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <label for="profile-name">Nom affiché
-                                <input id="profile-name" name="name" autocomplete="name" maxlength="100" minlength="2" required value="{{ user.name }}">
+                            <label for="profile-name">
+                                Nom affiché
+                                <input id="profile-name"
+                                       name="name"
+                                       autocomplete="name"
+                                       maxlength="100"
+                                       minlength="2"
+                                       required
+                                       value="{{ user.name }}">
                             </label>
-                            <label for="profile-email">Adresse e-mail
-                                <input id="profile-email" type="email" autocomplete="email" value="{{ user.email }}" disabled>
+                            <label for="profile-email">
+                                Adresse e-mail
+                                <input id="profile-email"
+                                       type="email"
+                                       autocomplete="email"
+                                       value="{{ user.email }}"
+                                       disabled>
                             </label>
                             <small>Pour modifier votre adresse e-mail, contactez votre cabinet.</small>
-                            <label for="profile-phone">Téléphone
-                                <input id="profile-phone" name="phone" autocomplete="tel" type="tel" maxlength="30" value="{{ user.phone or '' }}">
+                            <label for="profile-phone">
+                                Téléphone
+                                <input id="profile-phone"
+                                       name="phone"
+                                       autocomplete="tel"
+                                       type="tel"
+                                       maxlength="30"
+                                       value="{{ user.phone or '' }}">
                             </label>
                             <button type="submit" class="primary">Enregistrer mon profil</button>
                         </form>
@@ -1094,35 +1285,37 @@
                     <article class="panel">
                         <h3>Sécurité du compte</h3>
                         <p>Choisissez un nouveau mot de passe d’au moins 12 caractères.</p>
-                        <form method="post" action="{{ url_for('client_password') }}" class="stack-form">
+                        <form method="post"
+                              action="{{ url_for('client_password') }}"
+                              class="stack-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <label for="old-password">Mot de passe actuel
-                                <input
-                                    id="old-password"
-                                    type="password"
-                                    name="current_password"
-                                    autocomplete="current-password" required
-                                >
+                            <label for="old-password">
+                                Mot de passe actuel
+                                <input id="old-password"
+                                       type="password"
+                                       name="current_password"
+                                       autocomplete="current-password"
+                                       required>
                             </label>
-                            <label for="new-password">Nouveau mot de passe
-                                <input
-                                    id="new-password"
-                                    type="password"
-                                    name="new_password"
-                                    minlength="12"
-                                    maxlength="256"
-                                    autocomplete="new-password" required
-                                >
+                            <label for="new-password">
+                                Nouveau mot de passe
+                                <input id="new-password"
+                                       type="password"
+                                       name="new_password"
+                                       minlength="12"
+                                       maxlength="256"
+                                       autocomplete="new-password"
+                                       required>
                             </label>
-                            <label for="confirm-password">Confirmer le nouveau mot de passe
-                                <input
-                                    id="confirm-password"
-                                    type="password"
-                                    name="confirm_password"
-                                    minlength="12"
-                                    maxlength="256"
-                                    autocomplete="new-password" required
-                                >
+                            <label for="confirm-password">
+                                Confirmer le nouveau mot de passe
+                                <input id="confirm-password"
+                                       type="password"
+                                       name="confirm_password"
+                                       minlength="12"
+                                       maxlength="256"
+                                       autocomplete="new-password"
+                                       required>
                             </label>
                             <button type="submit" class="primary">Modifier mon mot de passe</button>
                         </form>
@@ -1131,18 +1324,25 @@
                 <article class="panel settings-secondary">
                     <h3>Préférences d'affichage</h3>
                     <p>Choisissez votre thème et votre langue préférée. La traduction anglaise reste à intégrer.</p>
-                    <form method="post" action="{{ url_for('client_preferences') }}" class="stack-form">
+                    <form method="post"
+                          action="{{ url_for('client_preferences') }}"
+                          class="stack-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <label for="pref-language">Langue
-                                <select id="pref-language" name="language">
-                                <option value="fr" {% if (user.language or 'fr') == 'fr' %}selected{% endif %}>Français</option>
-                                <option value="en" {% if user.language == 'en' %}selected{% endif %}>English (préférence enregistrée, traduction à venir)</option>
+                        <label for="pref-language">
+                            Langue
+                            <select id="pref-language" name="language">
+                                <option value="fr"
+                                        {% if (user.language or 'fr') == 'fr' %}selected{% endif %}>Français</option>
+                                <option value="en"
+                                        {% if user.language == 'en' %}selected{% endif %}>English (préférence enregistrée, traduction à venir)</option>
                             </select>
                         </label>
-                        <label for="pref-theme">Thème
-                                <select id="pref-theme" name="theme">
+                        <label for="pref-theme">
+                            Thème
+                            <select id="pref-theme" name="theme">
                                 <option value="dark" {% if user.theme == 'dark' %}selected{% endif %}>Sombre</option>
-                                <option value="light" {% if (user.theme or 'light') == 'light' %}selected{% endif %}>Clair</option>
+                                <option value="light"
+                                        {% if (user.theme or 'light') == 'light' %}selected{% endif %}>Clair</option>
                             </select>
                         </label>
                         <button type="submit" class="primary">Enregistrer mes préférences</button>
@@ -1202,8 +1402,8 @@
             </section>
         </main>
     </div>
-    <script id="datensis-echeances-data" type="application/json" nonce="{{ csp_nonce() }}">
-        {{ echeances | default([], true) | tojson }}
-    </script>
+    <script id="datensis-echeances-data"
+            type="application/json"
+            nonce="{{ csp_nonce() }}">{{ echeances | default([], true) | tojson }}</script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 {% endblock %}

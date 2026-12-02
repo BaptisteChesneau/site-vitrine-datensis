@@ -2341,4 +2341,32 @@ def create_app():
 
     app.register_blueprint(messaging_bp)
 
+    # =====================================================
+    # MODULE ENTREPRISE
+    # =====================================================
+
+    from .enterprise import (
+        create_enterprise_blueprint,
+        migrate_enterprise,
+    )
+
+    with app.app_context():
+        db = database()
+        migrate_enterprise(db)
+        db.commit()
+
+    enterprise_bp = create_enterprise_blueprint(
+        database=database,
+        role_required=role_required,
+        require_csrf=require_csrf,
+        protect=protect,
+        reveal=reveal,
+    )
+
+    app.register_blueprint(enterprise_bp)
+
+    # =====================================================
+    # INITIALISATION TERMINÉE
+    # =====================================================
+
     return app
