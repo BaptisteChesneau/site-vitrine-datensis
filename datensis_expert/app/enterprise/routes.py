@@ -2,8 +2,7 @@
 
 from flask import Blueprint, current_app, jsonify, request, session
 
-from app.database import DATABASE_ERRORS
-
+from ..database import DATABASE_ERRORS
 from .services import get_enterprise, save_enterprise
 from .validators import EnterpriseValidationError
 

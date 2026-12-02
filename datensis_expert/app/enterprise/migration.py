@@ -1,6 +1,6 @@
 """Database migration for the DATENSIS Expert enterprise module."""
 
-from app.database import begin_write
+from ..database import begin_write
 
 
 def migrate_enterprise(db):
